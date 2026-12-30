@@ -15,10 +15,13 @@ public protocol ActorPublicKey {
   var publicKeyPem: String { get }
 }
 
-public protocol APPublicActor {
+public protocol APPublicActor: Sendable {
   associatedtype PubKey: ActorPublicKey
   
   var publicKey: PubKey { get }
+  
+  /// The actor's `id`: the URL that identifies it, as its server wrote it.
+  var actorID: String { get }
 }
 
 // MARK: - APActor
@@ -56,6 +59,10 @@ public struct APActor: APPublicActor, APContent, Sendable {
   public var published: Date
   
   public var devices: URL?
+  
+  public var actorID: String {
+    id.absoluteString
+  }
   
   public enum CodingKeys: String, CodingKey {
     case context = "@context"

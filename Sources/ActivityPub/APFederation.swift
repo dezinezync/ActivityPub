@@ -9,9 +9,6 @@ import Foundation
 import _CryptoExtras
 import NIOCore
 import NIOHTTP1
-#if canImport(Network)
-import Network
-#endif
 
 /// **APFederationHost** manages notifying remote ActivityPub servers of new updates from your system.
 ///
@@ -59,22 +56,10 @@ open class APFederationHost {
         continue
       }
       
-      #if canImport(Network)
-      // Disallow multi-cast and loopback addresses on the local system.
-      //
-      // This may sometimes cause an infinite recursion on misconfigured systems.
-      if let ipv4Address = IPv4Address(host),
-         ipv4Address.isLoopback || ipv4Address.isMulticast {
-        req.logger.warning("Loopback/Multicast address for remote in \(String.init(describing: object)), exiting")
+      guard APOutboundURLGuard.allows(remote, allowInsecure: req.allowsInsecureRequests) else {
+        req.logger.warning("Refused to notify \(remote), it is not a public https URL")
         continue
       }
-      
-      if let ipv6Address = IPv6Address(host),
-         ipv6Address.isLoopback || ipv6Address.isMulticast {
-        req.logger.warning("Loopback/Multicast address for remote in \(String.init(describing: object)), exiting")
-        continue
-      }
-      #endif
       
       let path = remote.path()
       
@@ -137,6 +122,11 @@ keyId="\(actorKeyId)",headers="\(headers.joined(separator: " "))",signature="\(e
     }
     
     if remote.absoluteString == "https://www.w3.org/ns/activitystreams#Public" {
+      return
+    }
+    
+    guard APOutboundURLGuard.allows(remote, allowInsecure: request.allowsInsecureRequests) else {
+      request.logger.warning("Refused to notify \(remote), it is not a public https URL")
       return
     }
     

@@ -8,16 +8,20 @@
 import Foundation
 import NIOHTTP1
 import NIOCore
-#if canImport(Network)
-import Network
-#endif
 
 /// Fetches the actor profile given the actor URL.
+///
+/// Use this for an account somebody names by its handle or its page. To find the key of a request's
+/// signer, use ``APAuthenticator``, which fetches the key's own URL.
 ///
 /// This is a three  step process:
 /// 1. First, the host-meta URL is queried on the host, to fetch the webfinger URL of the host.
 /// 1. Then, the webfinger URL is queried on the host, to fetch the actual profile of the user.
 /// 2. Then based on the response in 1, the activity stream URL is fetched.
+///
+/// Every one of these URLs goes through ``APOutboundURLGuard`` before it is requested, and the
+/// profile has to carry the `id` it was looked up by: a document can claim any `id`, so one that
+/// names another actor is refused.
 /// - Parameters:
 ///   - actorURL: the URL to the actor
 ///   - client: an instance conforming to `APNetworkingRequest` to use for making external requests.
@@ -30,8 +34,15 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
     return cached
   }
   
+  let allowInsecure = req.allowsInsecureRequests
+  
+  try APOutboundURLGuard.validate(actorURL, allowInsecure: allowInsecure)
+  
+  // Strip the prefixed "@" if one exists else some server implementations may respond with a 404 response
   guard let hostScheme = actorURL.scheme,
-        let hostHost = actorURL.host else {
+        let hostHost = actorURL.host,
+        let actorName = actorURL.path.split(separator: "/").last?.replacingOccurrences(of: "@", with: ""),
+        !actorName.isEmpty else {
     throw APAbortError(.badRequest, reason: "Invalid actor URL")
   }
   
@@ -42,6 +53,8 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
           : URL(string: "\(hostScheme)://\(hostHost):\(hostPort)/.well-known/host-meta") else {
     throw APAbortError(.internalServerError, reason: "Failed to form host meta URL for actor URL \(actorURL)")
   }
+  
+  try APOutboundURLGuard.validate(hostMetaURL, allowInsecure: allowInsecure)
   
   let hostMetaRes = try await req.get(hostMetaURL, headers: HTTPHeaders([]))
   
@@ -55,40 +68,19 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
   let hostMetaString = String(buffer: hostMetaBody)
   
   guard !hostMetaString.isEmpty,
-        let expression = try? NSRegularExpression(pattern: #"\<Link\s.+template\=\"(.+\?resource=)\{uri\}\".+"#),
-        let match = expression.firstMatch(in: hostMetaString, range: NSRange(location: 0, length: hostMetaString.count)),
-        match.numberOfRanges > 1 else {
+        let expression = try? NSRegularExpression(pattern: #"<Link\s[^<>]*template="([^"<>]+\?resource=)\{uri\}""#),
+        let match = expression.firstMatch(in: hostMetaString, range: NSRange(hostMetaString.startIndex..., in: hostMetaString)),
+        let matchedRange = Range(match.range(at: 1), in: hostMetaString) else {
     throw APAbortError(.internalServerError, reason: "Failed to inspect host-meta response for actor URL \(actorURL)")
   }
   
-  let matchedRange = match.range(at: 1)
+  let hostMetaURI = hostMetaString[matchedRange]
   
-  let startIndex = hostMetaString.index(hostMetaString.startIndex, offsetBy: matchedRange.location)
-  let endIndex = hostMetaString.index(hostMetaString.startIndex, offsetBy: matchedRange.location + matchedRange.length)
-  
-  let hostMetaURI = hostMetaString[startIndex..<endIndex]
-  
-  // Strip the prefixed "@" if one exists else some server implementations may respond with a 404 response
-  let actorName = actorURL.path.split(separator: "/").last!.replacingOccurrences(of: "@", with: "")
-  
-  guard let webFingerURL = URL(string: "\(hostMetaURI)acct:\(actorName)@\(actorURL.host!)") else {
+  guard let webFingerURL = URL(string: "\(hostMetaURI)acct:\(actorName)@\(hostHost)") else {
     throw APAbortError(.internalServerError, reason: "Failed to form webfinger URL for base: \(hostMetaURI) and actor URL \(actorURL)")
   }
   
-  #if canImport(Network)
-  // Disallow multi-cast and loopback addresses on the local system.
-  //
-  // This may sometimes cause an infinite recursion on misconfigured systems.
-  if let ipv4Address = IPv4Address(webFingerURL.host!),
-     ipv4Address.isLoopback || ipv4Address.isMulticast {
-    throw APAbortError(.internalServerError, reason: "Loopback/Multicast address for remote in \(webFingerURL), exiting")
-  }
-
-  if let ipv6Address = IPv6Address(webFingerURL.host!),
-     ipv6Address.isLoopback || ipv6Address.isMulticast {
-    throw APAbortError(.internalServerError, reason: "Loopback/Multicast address for remote in \(webFingerURL), exiting")
-  }
-  #endif
+  try APOutboundURLGuard.validate(webFingerURL, allowInsecure: allowInsecure)
   
   req.logger.info("WebFinger: \(webFingerURL)")
   
@@ -111,7 +103,9 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
   
   req.logger.info("Fetching actor profile for \(profilePath)")
   
-  let res = try await req.get(profilePath, headers: HTTPHeaders([
+  let profileURL = try APOutboundURLGuard.validate(profilePath, allowInsecure: allowInsecure)
+  
+  let res = try await req.get(profileURL, headers: HTTPHeaders([
     ("Accept", JSON_LD_HEADER)
   ]))
   
@@ -120,23 +114,27 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
     throw APAbortError(res.0.status)
   }
   
-  let actor: any APPublicActor
+  let actor = try decodeActorProfile(from: resData, using: decoderToUse)
   
-  do {
-    let profile = try decoderToUse.decode(APActor.self, from: resData)
-    actor = profile
-  }
-  catch is DecodingError {
-    // check if it's a mastodon profile
-    let profile = try decoderToUse.decode(APMastodonProfile.self, from: resData)
-    actor = profile
-  }
-  catch {
-    throw error
+  guard APIdentifier.areEqual(actor.actorID, profilePath) else {
+    throw APAbortError(.badRequest, reason: "The profile at \(profilePath) belongs to another actor: \(actor.actorID)")
   }
   
   // We allow this to throw and not catch it as this can fail, but our overall routine has completed successfully
   try? await cacheProvider?.cacheActorProfile(profile: actor, uri: actorURL.absoluteString)
   
   return actor
+}
+
+/// Reads an actor document: an ``APActor`` when it has everything one has, and otherwise an
+/// ``APMastodonProfile``, which takes any server's actor.
+func decodeActorProfile(from data: ByteBuffer, using decoder: JSONDecoder) throws -> any APPublicActor {
+  try APJSONValue.checkDepth(of: data.readableBytesView)
+  
+  do {
+    return try decoder.decode(APActor.self, from: data)
+  }
+  catch is DecodingError {
+    return try decoder.decode(APMastodonProfile.self, from: data)
+  }
 }

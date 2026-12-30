@@ -49,7 +49,7 @@ Every request to `/:postID/comments.json` will ensure the correct `Content-Type`
 
 This involves the following steps:
 - Extract and parse the signature header
-- Fetch the actor's profile, and its public key
+- Fetch the actor's profile, and its public key, from the URL in the signature's `keyId`
 - Validate the signature using the actor's public key
 
 Any of these steps can fail (network error, invalid signature, invalid formatting, etc.), so this utility is designed to exit as early as possible.
@@ -63,6 +63,40 @@ let authGroup = routes
 
 authGroup.post(":username", "inbox", use: postUserInbox)
 ```
+
+`authenticating(request:cacheProvider:)` returns an `APVerifiedSigner`: the actor whose key signed the request. The signature only proves who *sent* the request, so before you act on the activity in its body, compare the two and refuse the request if they differ:
+
+```swift
+let signer = try await APAuthenticator().authenticating(request: req, cacheProvider: cacheProvider)
+
+guard signer.isActor(activity.actor) else {
+  throw Abort(.forbidden)
+}
+```
+
+`signer.profile` is the actor's document, when it could be read.
+
+An account that has been deleted cannot be looked up any more, and neither can its key. Pass `storedKey` to verify its last activities (`Delete` and `Undo` only) with the key you kept:
+
+```swift
+let signer = try await APAuthenticator().authenticating(request: req, cacheProvider: cacheProvider) { actorID in
+  try await publicKeyPem(ofStoredActor: actorID)
+}
+```
+
+Servers send these deletions to everyone they know. `try APActivityEnvelope(body: req.bodyData).isActorDeletion` tells you that a request is one before you verify it, so you can answer the ones about accounts you never knew without looking anything up.
+
+The signature has to cover `(request-target)`, `host` and `date`, and `digest` when there is a body. The `Digest` is checked against `bodyData`, so collect a streamed body first.
+
+### Outbound requests
+
+URLs in this protocol come from other servers. Every request this package makes goes through `APOutboundURLGuard`, which accepts only `https` URLs on public hosts. Use it for your own requests too:
+
+```swift
+try APOutboundURLGuard.validate(url)
+```
+
+It checks the URL, not where it leads: turn redirects off in your HTTP client, or check each one, and give requests a timeout and a size limit. It does not resolve names, so a public name that points at a private address passes; block that at your firewall.
 
 ### APFederationHost
 
@@ -103,6 +137,8 @@ let actor: (any APPublicActor) = try await fetchActorProfile(from actorURL: "htt
 ```
 
 In the above example, the resulting value will either be an instance of `APActor` or `APMastodonProfile`. While both share a lot of common attributes, they differ slightly, so ensure your inspecting the correct attributes at runtime. 
+
+`APMastodonProfile` reads actors of any server software. Only `id`, `inbox` and `publicKey` are required. A text property that is not optional is empty when the server left it out, so check before you use one.
 
 ### Miscellaneous 
 
@@ -238,6 +274,10 @@ extension Request: @retroactive APNetworkingRequest {
   }
   
   // MARK: Attributes
+  public var bodyData: Data? {
+    self.body.data.map { Data(buffer: $0) }
+  }
+  
   public var uri: any CustomStringConvertible {
     get {
       self.url
@@ -259,6 +299,19 @@ extension Request: @retroactive APNetworkingRequest {
 }
 ```
 </details> 
+
+#### Breaking changes
+
+Since `a64a8d2`:
+
+- `APNetworkingRequest` requires `bodyData`: the request's body as it was received, or `nil`. It also has `allowsInsecureRequests`, which is `false` unless you implement it.
+- `APNetworkingRequest` also has `getFromHost(of:headers:)`, for actors and keys. Its default calls `get`, so nothing breaks, but implement it if your client follows redirects: such a document must not come from another host.
+- `APCacheProvider` has `removeCachedActorProfile(for:)`, for actors that are deleted. Its default does nothing.
+- `APPublicActor` requires `actorID`, and now inherits from `Sendable`.
+- `APAuthenticator.authenticating(request:cacheProvider:)` returns an `APVerifiedSigner`, which you may ignore. It refuses requests it used to accept: without a `Digest` that matches the body, with a signature that does not cover `(request-target)`, `host`, `date` and `digest`, dated more than an hour ahead, or signed with a key that is not the actor's own.
+- `APAuthenticator.signatureRegExp` is gone. The header is parsed, not matched.
+- `APMastodonProfile.Endpoints.sharedInbox` is optional.
+- Requests to anything but `https` on a public host are refused (`APOutboundURLGuard`).
 
 #### Contributions
 
