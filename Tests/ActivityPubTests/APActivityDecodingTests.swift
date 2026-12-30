@@ -236,6 +236,30 @@ final class APActivityDecodingTests: XCTestCase {
     XCTAssertFalse(String(decoding: encoded, as: UTF8.self).contains("hasUnreadableAudience"))
   }
 
+  func testAPostIsReadWhateverItsContextIs() throws {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .iso8601
+
+    func post(_ properties: String) throws -> APPost {
+      try decoder.decode(APPost.self, from: Data(#"{"id":"\#(Self.maya)/notes/1","type":"Note","url":"\#(Self.maya)/1","attributedTo":"\#(Self.maya)","content":"x","published":"2026-12-30T10:00:00Z","attachment":[],"replies":{"id":"\#(Self.maya)/notes/1/replies","type":"Collection","first":{"type":"CollectionPage","next":"\#(Self.maya)/notes/1/replies?page=1","partOf":"\#(Self.maya)/notes/1/replies","items":[]}}\#(properties)}"#.utf8))
+    }
+
+    XCTAssertNil(try post("").context)
+
+    for context in ["null", "5", "{}", "[]", "[5]", #"{"@vocab":"https://www.w3.org/ns/activitystreams"}"#, #"["https://www.w3.org/ns/activitystreams",{"toot":"http://joinmastodon.org/ns#","focalPoint":{"@container":"@list","@id":"toot:focalPoint"}}]"#] {
+      XCTAssertEqual(try post(#","@context":\#(context)"#).content, "x", context)
+    }
+
+    guard case .left("https://www.w3.org/ns/activitystreams") = try post(#","@context":"https://www.w3.org/ns/activitystreams""#).context else {
+      return XCTFail("A context in the plain form is read")
+    }
+
+    let odd = try post(#","to":"as:Public","cc":5,"contentMap":[],"sensitive":"no""#)
+    XCTAssertNil(odd.to)
+    XCTAssertNil(odd.sensitive)
+    XCTAssertEqual(try post(#","to":["\#(Self.maya)"]"#).to?.count, 1)
+  }
+
   func testAnActivitySurvivesItsOwnEncoding() throws {
     let encoder = JSONEncoder()
     encoder.dateEncodingStrategy = .iso8601

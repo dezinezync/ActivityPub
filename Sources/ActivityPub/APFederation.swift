@@ -105,6 +105,9 @@ keyId="\(actorKeyId)",headers="\(headers.joined(separator: " "))",signature="\(e
   
   /// Notify the provided remote with the resulting content.
   ///
+  /// `digest` is of `content` as ``encoder`` encodes it, so your `APNetworkingRequest.post` has to
+  /// send those very bytes: encode with this encoder there too.
+  ///
   /// - Warning:
   /// You may rarely need to call this method directly.
   /// Please see ``APFederationHost.federate(object:to:actoryKeyId:actorPrivateKey:_)`` instead, which invokes with this method with the correct parameter values.
@@ -157,8 +160,9 @@ keyId="\(actorKeyId)",headers="\(headers.joined(separator: " "))",signature="\(e
       #endif
       
       // @TODO: Inspect Response to ensure everything is okay
-      switch response.0.status {
-      case .accepted...(.imUsed):
+      switch response.0.status.code {
+      // Any of them: some servers answer with 200 or 201
+      case 200...299:
         request.logger.info("Notified \(remote); status: \(response.0.status);")
       default:
         guard let resData = response.1 else {

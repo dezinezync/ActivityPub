@@ -148,15 +148,29 @@ public struct APFollower: APItem, APContent, Sendable {
 
 // MARK: - APPost
 public struct APPost: APItem, APContent, Sendable {
+  /// Set this on a post that is a document of its own. Inside an activity or a collection it is
+  /// `nil`, and left out: the document around it has one.
+  public var context: Either<String, [APActivityContexts.ContextItem]>?
   public let id: URL
   public var type: String = "Note"
   public let url: URL
   public let attributedTo: URL
   public let content: String
+  /// The content by language.
+  public let contentMap: [String: String]?
   public let published: Date
-  public let summary: String
+  public let to: [URL]?
+  public let cc: [URL]?
+  public let sensitive: Bool?
+  /// A content warning. Mastodon hides the post behind it, so leave it out when there is none.
+  public let summary: String?
   public let replies: Replies
   public let attachment: [Attachment]
+  
+  public enum CodingKeys: String, CodingKey {
+    case context = "@context"
+    case id, type, url, attributedTo, content, contentMap, published, to, cc, sensitive, summary, replies, attachment
+  }
   
   public struct Attachment: APContent, Sendable {
     public let type: String
@@ -186,13 +200,18 @@ public struct APPost: APItem, APContent, Sendable {
     }
   }
   
-  public init(id: URL, type: String = "Note", url: URL, attributedTo: URL, content: String, published: Date, summary: String, replies: Replies, attachment: [Attachment]) {
+  public init(context: Either<String, [APActivityContexts.ContextItem]>? = nil, id: URL, type: String = "Note", url: URL, attributedTo: URL, content: String, contentMap: [String: String]? = nil, published: Date, to: [URL]? = nil, cc: [URL]? = nil, sensitive: Bool? = nil, summary: String? = nil, replies: Replies, attachment: [Attachment]) {
+    self.context = context
     self.id = id
     self.type = type
     self.url = url
     self.attributedTo = attributedTo
     self.content = content
+    self.contentMap = contentMap
     self.published = published
+    self.to = to
+    self.cc = cc
+    self.sensitive = sensitive
     self.summary = summary
     self.replies = replies
     self.attachment = attachment
@@ -214,6 +233,32 @@ public struct APCollectionPage: APContent, Sendable {
 }
 
 // MARK: - Decoding
+extension APPost {
+  /// Reads a post. A `@context` that is missing, or is in a form we have no use for, is `nil`: other
+  /// servers put whole vocabularies in it, and it says nothing about the post. An addressing, a
+  /// language map or a flag that cannot be read is `nil` as well.
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    
+    self.init(
+      context: try? values.decodeIfPresent(Either<String, [APActivityContexts.ContextItem]>.self, forKey: .context),
+      id: try values.decode(URL.self, forKey: .id),
+      type: try values.decode(String.self, forKey: .type),
+      url: try values.decode(URL.self, forKey: .url),
+      attributedTo: try values.decode(URL.self, forKey: .attributedTo),
+      content: try values.decode(String.self, forKey: .content),
+      contentMap: try? values.decodeIfPresent([String: String].self, forKey: .contentMap),
+      published: try values.decode(Date.self, forKey: .published),
+      to: try? values.decodeIfPresent([URL].self, forKey: .to),
+      cc: try? values.decodeIfPresent([URL].self, forKey: .cc),
+      sensitive: try? values.decodeIfPresent(Bool.self, forKey: .sensitive),
+      summary: try values.decodeIfPresent(String.self, forKey: .summary),
+      replies: try values.decode(Replies.self, forKey: .replies),
+      attachment: try values.decode([Attachment].self, forKey: .attachment)
+    )
+  }
+}
+
 extension APPost.Attachment {
   /// Reads an attachment. Only `url` has to be there: not every server sends a blurhash, and a link
   /// has no media type.

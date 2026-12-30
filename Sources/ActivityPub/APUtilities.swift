@@ -14,10 +14,10 @@ import NIOCore
 /// Use this for an account somebody names by its handle or its page. To find the key of a request's
 /// signer, use ``APAuthenticator``, which fetches the key's own URL.
 ///
-/// This is a three  step process:
-/// 1. First, the host-meta URL is queried on the host, to fetch the webfinger URL of the host.
-/// 1. Then, the webfinger URL is queried on the host, to fetch the actual profile of the user.
-/// 2. Then based on the response in 1, the activity stream URL is fetched.
+/// This is a two step process:
+/// 1. First, the host's WebFinger is asked for the account, at its well-known URL. Only when that
+///    fails is the host's host-meta read, in case its WebFinger is somewhere else.
+/// 2. Then the actor that WebFinger names is fetched.
 ///
 /// Every one of these URLs goes through ``APOutboundURLGuard`` before it is requested, and the
 /// profile has to carry the `id` it was looked up by: a document can claim any `id`, so one that
@@ -46,60 +46,22 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
     throw APAbortError(.badRequest, reason: "Invalid actor URL")
   }
   
-  let hostPort = actorURL.port ?? 443
-  
-  guard let hostMetaURL = hostPort == 80 || hostPort == 443
-          ? URL(string: "\(hostScheme)://\(hostHost)/.well-known/host-meta")
-          : URL(string: "\(hostScheme)://\(hostHost):\(hostPort)/.well-known/host-meta") else {
-    throw APAbortError(.internalServerError, reason: "Failed to form host meta URL for actor URL \(actorURL)")
-  }
-  
-  try APOutboundURLGuard.validate(hostMetaURL, allowInsecure: allowInsecure)
-  
-  let hostMetaRes = try await req.get(hostMetaURL, headers: HTTPHeaders([]))
-  
-  guard hostMetaRes.0.status.code <= 299,
-        let hostMetaBody = hostMetaRes.1 else {
-    throw APAbortError(.badRequest, reason: "Received invalid response from host for actor URL \(actorURL) when fetching host-meta information.")
-  }
-  
-  // Since we expect a very strict format here, we forego implementing
-  // an XMLParser and use a simple regular expression to extract the URL.
-  let hostMetaString = String(buffer: hostMetaBody)
-  
-  guard !hostMetaString.isEmpty,
-        let expression = try? NSRegularExpression(pattern: #"<Link\s[^<>]*template="([^"<>]+\?resource=)\{uri\}""#),
-        let match = expression.firstMatch(in: hostMetaString, range: NSRange(hostMetaString.startIndex..., in: hostMetaString)),
-        let matchedRange = Range(match.range(at: 1), in: hostMetaString) else {
-    throw APAbortError(.internalServerError, reason: "Failed to inspect host-meta response for actor URL \(actorURL)")
-  }
-  
-  let hostMetaURI = hostMetaString[matchedRange]
-  
-  guard let webFingerURL = URL(string: "\(hostMetaURI)acct:\(actorName)@\(hostHost)") else {
-    throw APAbortError(.internalServerError, reason: "Failed to form webfinger URL for base: \(hostMetaURI) and actor URL \(actorURL)")
-  }
-  
-  try APOutboundURLGuard.validate(webFingerURL, allowInsecure: allowInsecure)
-  
-  req.logger.info("WebFinger: \(webFingerURL)")
-  
-  let webFingerRes = try await req.get(webFingerURL, headers: HTTPHeaders([
-    ("Accept", JSON_LD_HEADER)
-  ]))
-  
-  guard webFingerRes.0.status.code < 299,
-        let resData = webFingerRes.1 else {
-    throw APAbortError(webFingerRes.0.status)
-  }
-  
+  let port = actorURL.port ?? 443
+  let origin = port == 80 || port == 443 ? "\(hostScheme)://\(hostHost)" : "\(hostScheme)://\(hostHost):\(port)"
   let decoderToUse = decoder ?? JSONDecoder()
+  let profilePath: String
   
-  try APJSONValue.checkDepth(of: resData.readableBytesView)
-  let webFingerResult = try decoderToUse.decode(APWebFingerProfile.self, from: resData)
-  
-  guard let profilePath = webFingerResult.links.first(where: { $0.type == "application/activity+json" })?.href else {
-    throw APAbortError(.notFound, reason: "The actor profile URL could not be fetched from \(hostHost)")
+  do {
+    profilePath = try await webFingerActor("\(origin)/.well-known/webfinger?resource=", account: "\(actorName)@\(hostHost)", using: req, decoder: decoderToUse)
+  }
+  catch {
+    // What is wrong with the well-known URL matters more than a missing host-meta, which most
+    // servers no longer have
+    guard let base = try? await webFingerBase(of: origin, using: req), base != "\(origin)/.well-known/webfinger?resource=" else {
+      throw error
+    }
+    
+    profilePath = try await webFingerActor(base, account: "\(actorName)@\(hostHost)", using: req, decoder: decoderToUse)
   }
   
   req.logger.info("Fetching actor profile for \(profilePath)")
@@ -112,6 +74,60 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
   try? await cacheProvider?.cacheActorProfile(profile: actor, uri: actorURL.absoluteString)
   
   return actor
+}
+
+/// Asks a WebFinger for an account.
+/// - Parameters:
+///   - base: the WebFinger's URL, up to the value of its `resource`.
+///   - account: `name@host`.
+/// - Returns: the URL of the account's actor.
+private func webFingerActor(_ base: String, account: String, using req: APNetworkingRequest, decoder: JSONDecoder) async throws -> String {
+  guard let url = URL(string: "\(base)acct:\(account)") else {
+    throw APAbortError(.badRequest, reason: "Failed to form the WebFinger URL of \(account)")
+  }
+  
+  try APOutboundURLGuard.validate(url, allowInsecure: req.allowsInsecureRequests)
+  
+  req.logger.info("WebFinger: \(url)")
+  
+  let (response, body) = try await req.get(url, headers: HTTPHeaders([
+    ("Accept", "application/jrd+json, application/json")
+  ]))
+  
+  guard (200...299).contains(response.status.code), let body else {
+    throw APAbortError(response.status.code < 300 ? .badGateway : response.status, reason: "WebFinger does not know \(account)")
+  }
+  
+  try APJSONValue.checkDepth(of: body.readableBytesView)
+  
+  guard let actorURL = try decoder.decode(APWebFingerProfile.self, from: body).actorURL else {
+    throw APAbortError(.notFound, reason: "WebFinger has no ActivityPub actor for \(account)")
+  }
+  
+  return actorURL
+}
+
+/// Reads where a host's WebFinger is from its host-meta.
+/// - Returns: the WebFinger's URL, up to the value of its `resource`.
+private func webFingerBase(of origin: String, using req: APNetworkingRequest) async throws -> String {
+  let url = try APOutboundURLGuard.validate("\(origin)/.well-known/host-meta", allowInsecure: req.allowsInsecureRequests)
+  let (response, body) = try await req.get(url, headers: HTTPHeaders([]))
+  
+  guard (200...299).contains(response.status.code), let body else {
+    throw APAbortError(.badRequest, reason: "\(origin) has no host-meta")
+  }
+  
+  // Since we expect a very strict format here, we forego implementing
+  // an XMLParser and use a simple regular expression to extract the URL.
+  let document = String(buffer: body)
+  
+  guard let expression = try? NSRegularExpression(pattern: #"<Link\s[^<>]*template="([^"<>]+\?resource=)\{uri\}""#),
+        let match = expression.firstMatch(in: document, range: NSRange(document.startIndex..., in: document)),
+        let range = Range(match.range(at: 1), in: document) else {
+    throw APAbortError(.internalServerError, reason: "The host-meta of \(origin) names no WebFinger")
+  }
+  
+  return String(document[range])
 }
 
 /// Fetches an actor's profile from the actor's own URL, without WebFinger.

@@ -457,6 +457,34 @@ final class APAuthenticatorTests: XCTestCase {
     }
   }
 
+  func testWebFingerIsAskedFirstAndHostMetaOnlyWhenThatFails() async throws {
+    let page = try XCTUnwrap(URL(string: "https://remote.example/@maya"))
+    let webFinger = "https://remote.example/.well-known/webfinger?resource=acct:maya@remote.example"
+    let hostMeta = "https://remote.example/.well-known/host-meta"
+    let elsewhere = "https://finger.remote.example/find?resource="
+
+    // No host-meta, no `aliases`, a null property, links with little in them, and the other media type
+    let direct = StubRequest(documents: [
+      webFinger: #"{"subject":"acct:maya@remote.example","properties":{"https://remote.example/name":null},"links":[{"rel":"copyright"},{"href":"https://remote.example/nothing"},{"rel":"self","type":"application/ld+json; profile=\"https://www.w3.org/ns/activitystreams\"","href":"\#(Self.actor)"}]}"#,
+      Self.actor: try profile()
+    ])
+    let found = try await fetchActorProfile(from: page, using: direct, cacheProvider: nil)
+    XCTAssertEqual(found.actorID, Self.actor)
+    XCTAssertEqual(direct.fetched.withLockedValue { $0 }, [webFinger, Self.actor])
+
+    let moved = StubRequest(documents: [
+      hostMeta: #"<XRD><Link rel="lrdd" template="\#(elsewhere){uri}"/></XRD>"#,
+      "\(elsewhere)acct:maya@remote.example": #"{"subject":"acct:maya@remote.example","links":[{"rel":"self","type":"application/activity+json","href":"\#(Self.actor)"}]}"#,
+      Self.actor: try profile()
+    ])
+    let movedProfile = try await fetchActorProfile(from: page, using: moved, cacheProvider: nil)
+    XCTAssertEqual(movedProfile.actorID, Self.actor)
+    XCTAssertEqual(moved.fetched.withLockedValue { $0 }, [webFinger, hostMeta, "\(elsewhere)acct:maya@remote.example", Self.actor])
+
+    // Neither is there: what WebFinger said counts
+    await assertLookupRefused(with: .notFound) { try await fetchActorProfile(from: page, using: StubRequest(), cacheProvider: nil) }
+  }
+
   func testAHandleWithoutANameOrOnThePrivateNetworkIsRefused() async throws {
     let href = "https://192.168.1.1/users/maya"
 

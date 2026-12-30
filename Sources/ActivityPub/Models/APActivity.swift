@@ -42,6 +42,8 @@ public struct APActivity: APContent, Sendable {
     case block = "Block"
     case undo = "Undo"
     case delete = "Delete"
+    /// sent when an object was edited
+    case update = "Update"
     case tombstone = "Tombstone"
     /// sent as reply for a "follow" activity
     case accept = "Accept"
@@ -88,6 +90,8 @@ public struct APActivity: APContent, Sendable {
     public var summary: String?
     public var inReplyTo: String?
     public var published: Date?
+    /// When the object was last edited. Mastodon shows an edit only when it has this.
+    public var updated: Date?
     public var url: URL?
     public var attributedTo: URL?
     public var to: [URL]?
@@ -109,16 +113,17 @@ public struct APActivity: APContent, Sendable {
     public internal(set) var hasUnreadableAudience = false
     
     public enum CodingKeys: String, CodingKey {
-      case id, type, summary, inReplyTo, published, url, attributedTo, to, cc, sensitive, atomUri, inReplyToAtomUri
+      case id, type, summary, inReplyTo, published, updated, url, attributedTo, to, cc, sensitive, atomUri, inReplyToAtomUri
       case conversation, content, contentMap, attachment, tag, replies, actor, object
     }
     
-    public init(id: String, type: APActivity.ActivityType, summary: String? = nil, inReplyTo: String? = nil, published: Date? = nil, url: URL? = nil, attributedTo: URL? = nil, to: [URL]? = nil, cc: [URL]? = nil, sensitive: Bool? = nil, atomUri: URL? = nil, inReplyToAtomUri: URL? = nil, conversation: String? = nil, content: String? = nil, contentMap: [String : String]? = nil, attachment: [APPost.Attachment]? = nil, tag: [APActivity.Tag]? = nil, replies: APActivity.Replies? = nil, actor: URL? = nil, object: URL? = nil) {
+    public init(id: String, type: APActivity.ActivityType, summary: String? = nil, inReplyTo: String? = nil, published: Date? = nil, updated: Date? = nil, url: URL? = nil, attributedTo: URL? = nil, to: [URL]? = nil, cc: [URL]? = nil, sensitive: Bool? = nil, atomUri: URL? = nil, inReplyToAtomUri: URL? = nil, conversation: String? = nil, content: String? = nil, contentMap: [String : String]? = nil, attachment: [APPost.Attachment]? = nil, tag: [APActivity.Tag]? = nil, replies: APActivity.Replies? = nil, actor: URL? = nil, object: URL? = nil) {
       self.id = id
       self.type = type
       self.summary = summary
       self.inReplyTo = inReplyTo
       self.published = published
+      self.updated = updated
       self.url = url
       self.attributedTo = attributedTo
       self.to = to
@@ -327,6 +332,7 @@ extension APActivity.Object {
       summary: try values.json(.summary)?.text,
       inReplyTo: try values.json(.inReplyTo)?.identifiers.first,
       published: try values.date(.published),
+      updated: try values.date(.updated),
       url: try values.url(.url),
       attributedTo: try values.identifier(.attributedTo),
       to: try values.identifiers(.to),

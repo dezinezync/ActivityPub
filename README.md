@@ -326,6 +326,11 @@ Since `a64a8d2`:
 - `APPost.Attachment` needs only a `url`: `mediaType` and `blurhash` are empty when the server sent none.
 - `fetchActorProfile` takes the profile only from the server its WebFinger names, and holds its `id` to the URL it came from after redirects. When you already have an actor's `id`, use the new `fetchActor(at:using:cacheProvider:)`, which needs no WebFinger.
 - Decode other JSON from another server with the new `APDocument.decode(_:from:using:)`, which refuses a document that is nested too deeply to parse safely.
+- `APActivity.ActivityType` has a new case, `update`. A `switch` over it without a `default` needs one more case, and an `Update` now decodes where it used to throw.
+- `APPost.summary` is optional: leave it out unless it is a content warning, because Mastodon hides the post behind it. `APPost` also has `context`, `contentMap`, `to`, `cc` and `sensitive`, all optional in its initialiser. It now reads and writes `@context`; one that is missing or in an unknown form is `nil`, and never fails the post. `APActivity.Object` has `updated`.
+- `fetchActorProfile` asks `/.well-known/webfinger` first, and reads `/.well-known/host-meta` only when that fails. When both fail you get what WebFinger answered, a 404 for one, where it used to be 400.
+- `APWebFingerProfile` decodes without `aliases` (an empty list) or `links`, and leaves out a link it cannot read. It has `properties`.
+- `APFederationHost.notify` takes any 2xx for success. It used to take 200 and 201 for failures.
 
 #### Contributions
 
