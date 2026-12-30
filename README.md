@@ -108,7 +108,7 @@ let signer = try await APAuthenticator().authenticating(request: req, cacheProvi
 
 Servers send these deletions to everyone they know. `try APActivityEnvelope(body: req.bodyData).isActorDeletion` tells you that a request is one before you verify it, so you can answer the ones about accounts you never knew without looking anything up.
 
-The signature has to cover `(request-target)`, `host` and `date`, and `digest` when there is a body. The `Digest` is checked against `bodyData`, so collect a streamed body first.
+The signature has to cover `(request-target)`, `host` and `date`, and `digest` when there is a body. The request target is checked against `uri` as it arrived, percent-encoding and query included, so return the raw one (`url` of a Vapor `Request`). The `Digest` is checked against `bodyData`, so collect a streamed body first.
 
 ### Outbound requests
 
@@ -124,11 +124,19 @@ It checks the URL, not where it leads: turn redirects off in your HTTP client, o
 
 This is a utility class which provides the basic utilities for perform requests to other servers you wish to federate with. It handles the tasks of signing your request, executing it, for a single or multiple endpoints (think: shared inboxes across multiple servers).
 
+It sends each request once and logs what fails. To do the sending yourself, with retries or a queue, sign with `APRequestSigner`. Encode the activity once, and send the very bytes you signed:
+
+```swift
+let signer = try APRequestSigner(keyID: "https://example.com/myactor#main-key", privateKeyPem: actor.privateKey)
+let body = try APFederationHost.encoder.encode(activity)
+let headers = try signer.headers(forPosting: body, to: inbox)
+```
+
 For this, your users (actors) will need to have their own public-private keypair. The `ActivityPubKeyManager` utility class can aid with this, generating keys compliant with the ActivityPub requirements. 
 
 ```swift
 
-let keyPair = ActivityPubKeyManager.generateECDSAKeyPair()
+let keyPair = try ActivityPubKeyManager.generateRSAKeyPair()
 
 actor.pubKey = keyPair.publicKey
 actor.privKey = keyPair.privateKey
@@ -160,9 +168,23 @@ let actor: (any APPublicActor) = try await fetchActorProfile(from actorURL: "htt
 
 It finds the profile with WebFinger, from the name at the end of the URL. When you have the actor's `id` already, from the `attributedTo` of a post for one, use `fetchActor(at:using:cacheProvider:)`: on many servers that URL has no name in it.
 
-In the above example, the resulting value will either be an instance of `APActor` or `APMastodonProfile`. While both share a lot of common attributes, they differ slightly, so ensure your inspecting the correct attributes at runtime. 
+In the above example, the resulting value will either be an instance of `APActor` or `APMastodonProfile`. What both have is on `APPublicActor`: `actorID`, `preferredUsername`, `name`, `inboxURI`, `sharedInboxURI`, `avatarURI` and `publicKey`. Cast only for the rest. 
 
 `APMastodonProfile` reads actors of any server software. Only `id`, `inbox` and `publicKey` are required. A text property that is not optional is empty when the server left it out, so check before you use one.
+
+### Your own terms
+
+A document with properties that ActivityStreams does not define has to say what they stand for. Name them in the `context` of your actor. The package adds none of its own:
+
+```swift
+context: [
+  .string("https://www.w3.org/ns/activitystreams"),
+  .string("https://w3id.org/security/v1"),
+  .terms(["example": "https://example.com/ns#", "studio": "example:studio"])
+]
+```
+
+Use `.complex(.init(terms:))` when a term stands for a URL or a list.
 
 ### Miscellaneous 
 
@@ -204,7 +226,7 @@ A few key routes your server should implement so other servers in the network ca
 
 There is an effort to convert this package into a core ActivityPub implementation such that it can be used for all S2S and C2S Swift based implmentations agnostic of the networking provider/layer. 
 
-This removes the dependency on Vapor. A compatability file should be introduced on your Vapor based projects with something similar to the following:
+It is not there yet: the package still depends on Vapor. A compatability file should be introduced on your Vapor based projects with something similar to the following:
 <details>
 <summary>ActivityPub+Extensions.swift</summary>
 
@@ -288,6 +310,19 @@ extension Request: @retroactive APNetworkingRequest {
     return (res, res.body)
   }
   
+  // Signed activities are sent with this one. Send the bytes and the headers as they are: the signature
+  // covers them. `client` follows redirects by default, so turn that off when you configure the app:
+  // `app.http.client.configuration.redirectConfiguration = .disallow`
+  public func post(_ url: any CustomStringConvertible, headers: HTTPHeaders, data: Data) async throws -> (any APNetworkingResponse, ByteBuffer?) {
+    let url = try APOutboundURLGuard.validate(url.description, allowInsecure: allowsInsecureRequests)
+    
+    let res = try await client.post(URI(string: url.absoluteString), headers: headers, beforeSend: { req in
+      req.body = ByteBuffer(data: data)
+    })
+    
+    return (res, res.body)
+  }
+  
   // MARK: Encoding
   public var contentType: HTTPMediaType? {
     self.content.contentType
@@ -361,6 +396,16 @@ Since `a64a8d2`:
 - `APPost.Attachment` leaves out an empty `mediaType` or `blurhash`, and has `width` and `height`. `APPost` has `tag` and `emojiReactions`. All of these are optional in the initialisers.
 - `JSONLDContentTypeMiddleware` is an `AsyncMiddleware`. It sets the type of successful JSON answers only. It used to set it on every answer, errors and pages too.
 - `APFollowers`, `APFollowing`, `APLiked`, `APOutbox` and `APPostComments` are deprecated: they put the items in the collection itself, and call that the first page. Use `APCollectionPager`.
+- `APNetworkingRequest` requires `post(_:headers:data:)`, and has no default for it: your conformance does not compile until you write one, also on a Vapor `Request`. `APFederationHost` delivers signed activities with it, and no longer with `post(_:headers:body:contentType:)`, which encodes the body again after it was signed. So what you do in that one does not protect deliveries unless you do it here too. Yours has to: send `data` and `headers` unchanged; refuse the URLs you do not want to reach, with `APOutboundURLGuard` or your own check; and use a client that follows no redirects, because a redirect leads to an address that was not checked. Vapor's `client` follows them by default. See the example above.
+- `APAuthenticator` checks `(request-target)` against `uri` as it arrived: the path with its percent-encoding, and the query. It used the decoded path of `resourceURL`, without the query, so it refused correct signatures for a path such as `/ap/the%20potters/inbox`. `uri` has to be the raw request target. A signature that leaves out the query of a URL that has one is now refused, so give your inboxes URLs without one: some servers leave it out.
+- `APFederationHost.notify` takes `headers:` and `body:` in place of `digest:`, `dateHeader:`, `signature:` and `content:`. The activity used to be encoded twice, once to sign and once to send, and the two could differ. Outside the package nobody could make or subclass `APFederationHost` until now, because it had no public initialiser. It has one.
+- `APFederationHost` signs with `APRequestSigner`. The `Host` has the port when it is not the usual one, and the signature covers the query of the inbox's URL. Neither was so before. It no longer logs signatures, digests or what the other server answered.
+- `ActivityPubKeyManager.generateECDSAKeyPair()` is deprecated. It is `generateRSAKeyPair()` now, which is what it always made.
+- `APActorContexts.ComplexContext` has `terms`, which you supply, and none by default. It had a property for each of some thirty terms in a namespace of Incise's, which said that your properties were defined there. A context that is read is always `.string` or `.terms`.
+- `HTTPResponseStatus` is no longer `Comparable`. It is a type of Swift NIO's, and the conformance reached every module that imported this one. Compare `status.code`.
+- `APPublicActor` has `preferredUsername`, `name`, `inboxURI`, `sharedInboxURI` and `avatarURI`. All have defaults, so nothing breaks, but a type of your own should implement them.
+- `Data.sha256Data()`, `APNetworkingContent`, `APInbox`, `APInboxItem`, `APMastodonProfile.TypeIdPair` and `APMastodonProfile.FocalPoint` are deprecated. Nothing used them.
+- Swift Crypto is required from version 3.12.3, where it was a branch. A project that depends on another 3.x version now resolves.
 
 #### Contributions
 

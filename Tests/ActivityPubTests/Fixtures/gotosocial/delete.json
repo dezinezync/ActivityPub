@@ -1,0 +1,12 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "actor": "https://gts.example/users/maya",
+  "cc": [
+    "https://gts.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "id": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001#delete",
+  "object": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001",
+  "to": "https://www.w3.org/ns/activitystreams#Public",
+  "type": "Delete"
+}

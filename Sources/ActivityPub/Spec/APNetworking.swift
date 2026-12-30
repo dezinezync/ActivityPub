@@ -10,12 +10,10 @@ import NIOHTTP1
 import NIOCore
 import NIOFoundationCompat
 import Logging
-
-#if canImport(Vapor)
 import Vapor
-#endif
 
 // MARK: - Content
+@available(*, deprecated, message: "Nothing takes one. It will be removed")
 public protocol APNetworkingContent {
   var body: Data? { get }
 }
@@ -24,8 +22,13 @@ public protocol APNetworkingContent {
 public protocol APNetworkingRequest {
   var method: HTTPMethod { get set }
   
+  /// The request target as it arrived: the path with its percent-encoding, and the query if there is one.
+  ///
+  /// ``APAuthenticator`` checks the signature against it, so do not decode it or build it again. The
+  /// `url` of a Vapor `Request` is right.
   var uri: CustomStringConvertible { get set }
   
+  /// ``uri`` as a URL. Its `path` is decoded, so signatures are not checked against it.
   var resourceURL: URL? { get }
   
   var headers: HTTPHeaders { get set }
@@ -55,22 +58,23 @@ public protocol APNetworkingRequest {
   /// none.
   func getFromHost(of url: URL, headers: HTTPHeaders) async throws -> (APNetworkingResponse, ByteBuffer?, URL)
   
-  #if canImport(Vapor)
   func post<C>(_ url: CustomStringConvertible, headers: HTTPHeaders, body: C, contentType: HTTPMediaType) async throws -> (APNetworkingResponse, ByteBuffer?) where C: APContent
-  #else
-  func post<C>(_ url: CustomStringConvertible, headers: HTTPHeaders, body: C, contentType: String) async throws -> (APNetworkingResponse, ByteBuffer?) where C: APContent
-  #endif
+  
+  /// Sends `data` as it is, with `headers` as they are.
+  ///
+  /// ``APFederationHost`` delivers signed activities with it. Their signature covers the bytes of the
+  /// body, the host and the path, so do not encode the body again or change a header.
+  ///
+  /// There is no default, because only you know which client may talk to other servers. Give this the
+  /// protection your other `post` has: check the URL with ``APOutboundURLGuard`` or your own rules, and
+  /// use a client that follows no redirects. Vapor's `client` follows them unless you configure it
+  /// not to, to addresses that nobody checked. Return a redirect as the response.
+  func post(_ url: CustomStringConvertible, headers: HTTPHeaders, data: Data) async throws -> (APNetworkingResponse, ByteBuffer?)
   
   // MARK: Encoding Data
-  #if canImport(Vapor)
   var contentType: HTTPMediaType? { get }
 
   func encode<C: Content>(_ content: C, as contentType: HTTPMediaType) throws
-  #else
-  var mimeType: String? { get }
-
-  func encode<C: Codable>(_ content: C, as contentType: String) throws
-  #endif
 }
 
 public extension APNetworkingRequest {

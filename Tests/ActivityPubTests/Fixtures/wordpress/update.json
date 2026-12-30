@@ -1,0 +1,63 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://blog.example/?p=3#activity-update-2026-12-30T10:12:12Z",
+  "type": "Update",
+  "actor": "https://blog.example/?author=1",
+  "published": "2026-12-30T10:12:12Z",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://blog.example/wp-json/activitypub/1.0/actors/1/followers"
+  ],
+  "object": {
+    "id": "https://blog.example/?p=3",
+    "type": "Article",
+    "attributedTo": "https://blog.example/?author=1",
+    "name": "Pots",
+    "summary": "<p>On pots</p>",
+    "content": "<p>On pots, at length.</p>",
+    "published": "2026-12-29T10:11:12Z",
+    "updated": "2026-12-30T10:12:12Z",
+    "url": "https://blog.example/2026/12/pots/",
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "cc": [
+      "https://blog.example/wp-json/activitypub/1.0/actors/1/followers"
+    ],
+    "attachment": [
+      {
+        "type": "Image",
+        "url": "https://blog.example/wp-content/uploads/pot.jpg",
+        "mediaType": "image/jpeg",
+        "name": "A pot"
+      }
+    ],
+    "tag": [
+      {
+        "type": "Hashtag",
+        "href": "https://blog.example/tag/pots/",
+        "name": "#pots"
+      }
+    ],
+    "replies": {
+      "id": "https://blog.example/wp-json/activitypub/1.0/posts/3/replies",
+      "type": "Collection",
+      "first": {
+        "id": "https://blog.example/wp-json/activitypub/1.0/posts/3/replies?page=1",
+        "type": "CollectionPage",
+        "partOf": "https://blog.example/wp-json/activitypub/1.0/posts/3/replies",
+        "items": []
+      }
+    }
+  }
+}

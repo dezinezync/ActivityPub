@@ -1,0 +1,35 @@
+{
+  "@context": [
+    "https://w3id.org/security/v1",
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://pixelfed.example/users/maya",
+  "type": "Person",
+  "following": "https://pixelfed.example/users/maya/following",
+  "followers": "https://pixelfed.example/users/maya/followers",
+  "inbox": "https://pixelfed.example/users/maya/inbox",
+  "outbox": "https://pixelfed.example/users/maya/outbox",
+  "preferredUsername": "maya",
+  "name": "Maya",
+  "summary": null,
+  "url": "https://pixelfed.example/maya",
+  "manuallyApprovesFollowers": false,
+  "indexable": true,
+  "published": "2021-01-01T00:00:00Z",
+  "publicKey": {
+    "id": "https://pixelfed.example/users/maya#main-key",
+    "owner": "https://pixelfed.example/users/maya",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "icon": {
+    "type": "Image",
+    "mediaType": "image/jpeg",
+    "url": "https://pixelfed.example/storage/avatars/maya.jpg"
+  },
+  "endpoints": {
+    "sharedInbox": "https://pixelfed.example/f/inbox"
+  }
+}

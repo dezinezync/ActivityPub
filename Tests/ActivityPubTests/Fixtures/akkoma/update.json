@@ -1,0 +1,82 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "actor": "https://akkoma.example/users/maya",
+  "cc": [
+    "https://akkoma.example/users/maya/followers"
+  ],
+  "id": "https://akkoma.example/activities/0f1e2d3c-0000-4000-8000-000000000009",
+  "object": {
+    "id": "https://akkoma.example/objects/0f1e2d3c-0000-4000-8000-000000000001",
+    "type": "Note",
+    "actor": "https://akkoma.example/users/maya",
+    "attributedTo": "https://akkoma.example/users/maya",
+    "attachment": [
+      {
+        "type": "Document",
+        "mediaType": "image/jpeg",
+        "name": "",
+        "url": [
+          {
+            "type": "Link",
+            "href": "https://files.example/1.jpg",
+            "mediaType": "image/jpeg"
+          }
+        ]
+      }
+    ],
+    "cc": [
+      "https://akkoma.example/users/maya/followers"
+    ],
+    "content": "Lovely glaze",
+    "contentMap": {
+      "en": "Lovely glaze"
+    },
+    "context": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+    "conversation": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+    "inReplyTo": "https://incise.app/posts/42",
+    "published": "2026-12-30T10:11:12.345678Z",
+    "sensitive": null,
+    "source": {
+      "content": "@owner Lovely",
+      "mediaType": "text/plain"
+    },
+    "summary": "",
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public",
+      "https://incise.app/ap/owner"
+    ],
+    "tag": [
+      {
+        "href": "https://incise.app/ap/owner",
+        "name": "@owner@incise.app",
+        "type": "Mention"
+      }
+    ],
+    "replies": {
+      "type": "Collection",
+      "items": []
+    },
+    "updated": "2026-12-30T10:12:12.000000Z",
+    "formerRepresentations": {
+      "type": "OrderedCollection",
+      "totalItems": 1,
+      "orderedItems": [
+        {
+          "type": "Note",
+          "content": "Lovely"
+        }
+      ]
+    }
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public",
+    "https://incise.app/ap/owner"
+  ],
+  "type": "Update"
+}

@@ -1,0 +1,16 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "id": "https://mastodon.example/users/maya#delete",
+  "type": "Delete",
+  "actor": "https://mastodon.example/users/maya",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "object": "https://mastodon.example/users/maya",
+  "signature": {
+    "type": "RsaSignature2017",
+    "creator": "https://mastodon.example/users/maya#main-key",
+    "created": "2026-12-30T10:11:12Z",
+    "signatureValue": "AA=="
+  }
+}

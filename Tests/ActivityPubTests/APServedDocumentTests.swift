@@ -124,6 +124,16 @@ final class APServedDocumentTests: XCTestCase {
     
     XCTAssertEqual(copy, ["toot": "http://joinmastodon.org/ns#"])
     
+    // The adopter's own terms, and none of the package's
+    XCTAssertEqual(try json(APActorContexts.ContextItem.complex(.init())).count, 0)
+    
+    let own = try json(APActorContexts.ContextItem.complex(.init(terms: [
+      "example": .name("https://example.com/ns#"), "movedTo": .id(.init(id: "as:movedTo")), "focalPoint": .list(.init(id: "example:focalPoint"))
+    ])))
+    XCTAssertEqual(own["example"] as? String, "https://example.com/ns#")
+    XCTAssertEqual(own["movedTo"] as? [String: String], ["@id": "as:movedTo", "@type": "@id"])
+    XCTAssertEqual(own["focalPoint"] as? [String: String], ["@id": "example:focalPoint", "@container": "@list"])
+    
     XCTAssertEqual(try json(APActivityContexts.ComplexContext.post) as? [String: String], [
       "Hashtag": "as:Hashtag", "sensitive": "as:sensitive", "toot": "http://joinmastodon.org/ns#", "blurhash": "toot:blurhash"
     ])

@@ -7,9 +7,9 @@
 
 import Foundation
 import Crypto
-import _CryptoExtras
 
 public extension Data {
+  @available(*, deprecated, message: "Use SHA256.hash(data:), or APRequestSigner.digest(of:) for a Digest header")
   func sha256Data() -> Data? {
     let digest = SHA256.hash(data: self)
     

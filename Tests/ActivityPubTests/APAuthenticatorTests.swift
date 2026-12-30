@@ -64,6 +64,11 @@ private struct StubRequest: APNetworkingRequest {
     return (StubResponse(status: .internalServerError), nil)
   }
 
+  func post(_ url: CustomStringConvertible, headers: HTTPHeaders, data: Data) async throws -> (APNetworkingResponse, ByteBuffer?) {
+    XCTFail("Nothing here should be delivered")
+    return (StubResponse(status: .internalServerError), nil)
+  }
+
   func encode<C: Content>(_ content: C, as contentType: HTTPMediaType) throws { }
 }
 
@@ -169,6 +174,31 @@ final class APAuthenticatorTests: XCTestCase {
     XCTAssertEqual(signer.actorID, Self.actor)
     XCTAssertTrue(signer.isActor(try XCTUnwrap(URL(string: "https://REMOTE.example/users/maya/"))))
     XCTAssertFalse(signer.isActor(try XCTUnwrap(URL(string: "https://remote.example/users/other"))))
+  }
+
+  func testWhatTheSignerSignsIsVerified() async throws {
+    let signer = try APRequestSigner(keyID: "\(Self.actor)#main-key", privateKeyPem: try key().pemRepresentation)
+    let body = Data(#"{"type":"Follow"}"#.utf8)
+    let targets = [
+      "/inbox", "/ap/the%20potters/inbox.json", "/ap/p%C3%B6tters/inbox.json", "/a%2Fb/inbox", "/inbox?x=1", "/inbox?for=the%20potters&x=%26"
+    ]
+
+    for target in targets {
+      let url = try XCTUnwrap(URL(string: "https://incise.app\(target)"))
+      var request = StubRequest(headers: try signer.headers(forPosting: body, to: url), bodyData: body, documents: documents(profile: try profile()))
+
+      // As Vapor has it, as text, and as a whole URL
+      for uri in [URI(path: target), target, url.absoluteString] as [any CustomStringConvertible] {
+        request.uri = uri
+        let verified = try await APAuthenticator().authenticating(request: request, cacheProvider: nil)
+        XCTAssertEqual(verified.actorID, Self.actor, target)
+      }
+
+      for other in targets where other != target {
+        request.uri = URI(path: other)
+        await assertRefused(request)
+      }
+    }
   }
 
   func testAKeyOwnedBySomeoneElseIsRefused() async throws {

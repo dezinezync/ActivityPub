@@ -1,0 +1,58 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "alsoKnownAs": [],
+  "attachment": [
+    {
+      "type": "PropertyValue",
+      "name": "Kiln",
+      "value": "gas"
+    }
+  ],
+  "capabilities": {
+    "acceptsChatMessages": true
+  },
+  "discoverable": false,
+  "endpoints": {
+    "oauthAuthorizationEndpoint": "https://akkoma.example/oauth/authorize",
+    "sharedInbox": "https://akkoma.example/inbox"
+  },
+  "featured": "https://akkoma.example/users/maya/collections/featured",
+  "followers": "https://akkoma.example/users/maya/followers",
+  "following": "https://akkoma.example/users/maya/following",
+  "id": "https://akkoma.example/users/maya",
+  "icon": {
+    "type": "Image",
+    "url": "https://akkoma.example/media/maya.png"
+  },
+  "inbox": "https://akkoma.example/users/maya/inbox",
+  "manuallyApprovesFollowers": false,
+  "name": "Maya",
+  "outbox": "https://akkoma.example/users/maya/outbox",
+  "preferredUsername": "maya",
+  "publicKey": {
+    "id": "https://akkoma.example/users/maya#main-key",
+    "owner": "https://akkoma.example/users/maya",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "summary": "",
+  "tag": [
+    {
+      "icon": {
+        "type": "Image",
+        "url": "https://akkoma.example/e.png"
+      },
+      "id": "https://akkoma.example/e.png",
+      "name": ":e:",
+      "type": "Emoji",
+      "updated": "1970-01-01T00:00:00Z"
+    }
+  ],
+  "type": "Person",
+  "url": "https://akkoma.example/users/maya"
+}

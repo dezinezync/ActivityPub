@@ -1,0 +1,7 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "id": "https://pixelfed.example/users/maya#likes/15",
+  "type": "Like",
+  "actor": "https://pixelfed.example/users/maya",
+  "object": "https://incise.app/ap/owner/posts/42"
+}

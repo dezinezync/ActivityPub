@@ -193,7 +193,7 @@ public struct APAuthenticator {
   fileprivate func prepareSignedData(from request: APNetworkingRequest, headersList: [String]) throws -> Data {
     let signingStrings: [String] = try headersList.map { header in
       if header == "(request-target)" {
-        return "\(header): \(request.method.rawValue.lowercased()) \(request.resourceURL?.path ?? "")"
+        return "\(header): \(request.method.rawValue.lowercased()) \(Self.target(of: request))"
       }
       
       if let headerValue = request.headers.first(name: header) {
@@ -208,6 +208,19 @@ public struct APAuthenticator {
     return Data(signingString.utf8)
   }
   
+  /// What the request line named: the path and the query as they arrived, which is what the sender
+  /// signed. A decoded path is another string when there is a space or an accent in it.
+  private static func target(of request: APNetworkingRequest) -> String {
+    let target = request.uri.description
+    
+    // An adopter may keep the whole URL. Only its path and query were on the request line.
+    guard !target.hasPrefix("/"), let url = URL(string: target) else {
+      return target
+    }
+    
+    return APRequestSigner.target(of: url)
+  }
+  
   /// Verify the RSA signature included in the headers
   /// - Parameters:
   ///   - publicKeyPem: the actor's public key
@@ -220,17 +233,15 @@ public struct APAuthenticator {
     }
     
     let sigKey = _RSA.Signing.RSASignature(rawRepresentation: signatureData)
-    // most platforms will validate with this correctly
-    //
-    // and hopefully Mastodon as well, in a future update
-    if publicKey.isValidSignature(sigKey, for: signedData) {
+    
+    // `rsa-sha256`, which every server we know of signs with, is PKCS#1 v1.5. The name in Swift Crypto
+    // is a warning against choosing it for something new. It is the protocol's choice, not ours.
+    if publicKey.isValidSignature(sigKey, for: signedData, padding: .insecurePKCS1v1_5) {
       return true
     }
-    // for now, as of v4.3.0, this continues to work
-    else if publicKey.isValidSignature(sigKey, for: signedData, padding: .insecurePKCS1v1_5) {
-      return true
-    }
-    return false
+    
+    // PSS, the default of Swift Crypto. A server has to choose it on purpose, but it is no weaker.
+    return publicKey.isValidSignature(sigKey, for: signedData, padding: .PSS)
   }
 }
 

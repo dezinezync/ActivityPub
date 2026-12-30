@@ -1,0 +1,32 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "RsaSignature2017": "https://w3id.org/security#RsaSignature2017"
+    },
+    {
+      "pt": "https://joinpeertube.org/ns#",
+      "sc": "http://schema.org/",
+      "playlists": {
+        "@id": "pt:playlists",
+        "@type": "@id"
+      },
+      "support": {
+        "@type": "sc:Text",
+        "@id": "pt:support"
+      }
+    }
+  ],
+  "id": "https://peertube.example/videos/watch/0f1e2d3c-0000-4000-8000-0000000000aa/comments/1/delete",
+  "type": "Delete",
+  "actor": "https://peertube.example/accounts/maya",
+  "object": "https://peertube.example/videos/watch/0f1e2d3c-0000-4000-8000-0000000000aa/comments/1",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://peertube.example/accounts/maya/followers",
+    "https://incise.app/ap/owner"
+  ]
+}

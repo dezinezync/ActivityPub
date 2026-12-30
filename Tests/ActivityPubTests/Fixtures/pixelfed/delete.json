@@ -1,0 +1,10 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "id": "https://pixelfed.example/p/maya/700000000000000001#delete",
+  "type": "Delete",
+  "actor": "https://pixelfed.example/users/maya",
+  "object": {
+    "type": "Tombstone",
+    "id": "https://pixelfed.example/p/maya/700000000000000001"
+  }
+}

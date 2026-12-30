@@ -1,0 +1,30 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "RsaSignature2017": "https://w3id.org/security#RsaSignature2017"
+    },
+    {
+      "pt": "https://joinpeertube.org/ns#",
+      "sc": "http://schema.org/",
+      "playlists": {
+        "@id": "pt:playlists",
+        "@type": "@id"
+      },
+      "support": {
+        "@type": "sc:Text",
+        "@id": "pt:support"
+      }
+    }
+  ],
+  "type": "Undo",
+  "id": "https://peertube.example/accounts/maya/follows/11/undo",
+  "actor": "https://peertube.example/accounts/maya",
+  "object": {
+    "type": "Follow",
+    "id": "https://peertube.example/accounts/maya/follows/11",
+    "actor": "https://peertube.example/accounts/maya",
+    "object": "https://incise.app/ap/owner"
+  }
+}

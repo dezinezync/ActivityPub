@@ -1,0 +1,14 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "actor": "https://gts.example/users/maya",
+  "id": "https://gts.example/users/maya#undo/01JGBXS0000000000000000005",
+  "object": {
+    "actor": "https://gts.example/users/maya",
+    "id": "https://gts.example/users/maya/follow/01JGBXS0000000000000000002",
+    "object": "https://incise.app/ap/owner",
+    "to": "https://incise.app/ap/owner",
+    "type": "Follow"
+  },
+  "to": "https://incise.app/ap/owner",
+  "type": "Undo"
+}

@@ -1,0 +1,11 @@
+{
+  "@context": [
+    "https://join-lemmy.org/context.json",
+    "https://www.w3.org/ns/activitystreams"
+  ],
+  "id": "https://lemmy.example/activities/like/0f1e2d3c-0000-4000-8000-000000000003",
+  "actor": "https://lemmy.example/u/maya",
+  "object": "https://incise.app/ap/owner/posts/42",
+  "type": "Like",
+  "audience": "https://lemmy.example/c/ceramics"
+}

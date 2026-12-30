@@ -1,0 +1,88 @@
+{
+  "@context": [
+    "https://gotosocial.org/ns",
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "sensitive": "as:sensitive"
+    }
+  ],
+  "actor": "https://gts.example/users/maya",
+  "cc": [
+    "https://gts.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "id": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001/activity#Update/2026-12-30T10:12:12Z",
+  "object": {
+    "attachment": [
+      {
+        "blurhash": "UBL_:rOpGG-oBUNG,qRj2so|=eE1w^n4S5NH",
+        "focalPoint": [
+          0,
+          0
+        ],
+        "height": 900,
+        "mediaType": "image/jpeg",
+        "name": "A pot",
+        "type": "Image",
+        "url": "https://files.example/1.jpg",
+        "width": 1200
+      }
+    ],
+    "attributedTo": "https://gts.example/users/maya",
+    "cc": [
+      "https://gts.example/users/maya/followers",
+      "https://incise.app/ap/owner"
+    ],
+    "content": "<p>Lovely glaze</p>",
+    "contentMap": {
+      "en": "<p>Lovely glaze</p>"
+    },
+    "id": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001",
+    "inReplyTo": "https://incise.app/posts/42",
+    "interactionPolicy": {
+      "canLike": {
+        "always": [
+          "https://www.w3.org/ns/activitystreams#Public"
+        ],
+        "approvalRequired": []
+      },
+      "canReply": {
+        "always": [
+          "https://www.w3.org/ns/activitystreams#Public"
+        ],
+        "approvalRequired": []
+      },
+      "canAnnounce": {
+        "always": [
+          "https://www.w3.org/ns/activitystreams#Public"
+        ],
+        "approvalRequired": []
+      }
+    },
+    "published": "2026-12-30T10:11:12Z",
+    "replies": {
+      "first": {
+        "id": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001/replies?page=true",
+        "next": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001/replies?page=true&only_other_accounts=false",
+        "partOf": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001/replies",
+        "type": "CollectionPage"
+      },
+      "id": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000001/replies",
+      "type": "Collection"
+    },
+    "sensitive": false,
+    "summary": "",
+    "tag": {
+      "href": "https://incise.app/ap/owner",
+      "name": "@owner@incise.app",
+      "type": "Mention"
+    },
+    "to": "https://www.w3.org/ns/activitystreams#Public",
+    "type": "Note",
+    "url": "https://gts.example/@maya/statuses/01JGBXS0000000000000000001",
+    "updated": "2026-12-30T10:12:12Z"
+  },
+  "published": "2026-12-30T10:12:12Z",
+  "to": "https://www.w3.org/ns/activitystreams#Public",
+  "type": "Update"
+}

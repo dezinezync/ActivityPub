@@ -1,0 +1,38 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://blog.example/?c=9",
+  "type": "Note",
+  "attachment": [],
+  "attributedTo": "https://blog.example/?author=1",
+  "content": "<p>Lovely</p>",
+  "contentMap": {
+    "en": "<p>Lovely</p>"
+  },
+  "inReplyTo": "https://incise.app/posts/42",
+  "published": "2026-12-30T10:11:12Z",
+  "tag": [
+    {
+      "type": "Mention",
+      "href": "https://incise.app/ap/owner",
+      "name": "@owner@incise.app"
+    }
+  ],
+  "url": "https://blog.example/2026/12/pots/#comment-9",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://blog.example/wp-json/activitypub/1.0/actors/1/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "mediaType": "text/html",
+  "sensitive": false
+}

@@ -1,0 +1,104 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "ostatus": "http://ostatus.org#",
+      "atomUri": "ostatus:atomUri",
+      "inReplyToAtomUri": "ostatus:inReplyToAtomUri",
+      "conversation": "ostatus:conversation",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#",
+      "votersCount": "toot:votersCount",
+      "blurhash": "toot:blurhash",
+      "focalPoint": {
+        "@container": "@list",
+        "@id": "toot:focalPoint"
+      },
+      "Emoji": "toot:Emoji"
+    }
+  ],
+  "id": "https://mastodon.example/users/maya/statuses/1/activity",
+  "type": "Create",
+  "actor": "https://mastodon.example/users/maya",
+  "published": "2026-12-30T10:11:12Z",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://mastodon.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "object": {
+    "id": "https://mastodon.example/users/maya/statuses/1",
+    "type": "Note",
+    "summary": null,
+    "inReplyTo": "https://incise.app/posts/42",
+    "published": "2026-12-30T10:11:12Z",
+    "url": "https://mastodon.example/@maya/1",
+    "attributedTo": "https://mastodon.example/users/maya",
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "cc": [
+      "https://mastodon.example/users/maya/followers",
+      "https://incise.app/ap/owner"
+    ],
+    "sensitive": false,
+    "atomUri": "https://mastodon.example/users/maya/statuses/1",
+    "inReplyToAtomUri": "https://incise.app/posts/42",
+    "conversation": "tag:mastodon.example,2026-12-30:objectId=1:objectType=Conversation",
+    "content": "<p>Lovely :blob:</p>",
+    "contentMap": {
+      "en": "<p>Lovely :blob:</p>"
+    },
+    "attachment": [
+      {
+        "type": "Document",
+        "mediaType": "image/jpeg",
+        "url": "https://files.example/1.jpg",
+        "name": null,
+        "blurhash": "UBL_:rOpGG-oBUNG,qRj2so|=eE1w^n4S5NH",
+        "focalPoint": [
+          0.0,
+          0.0
+        ],
+        "width": 1200,
+        "height": 900
+      }
+    ],
+    "tag": [
+      {
+        "type": "Mention",
+        "href": "https://incise.app/ap/owner",
+        "name": "@owner@incise.app"
+      },
+      {
+        "id": "https://mastodon.example/emojis/1",
+        "type": "Emoji",
+        "name": ":blob:",
+        "updated": "2023-02-03T04:05:06Z",
+        "icon": {
+          "type": "Image",
+          "mediaType": "image/png",
+          "url": "https://files.example/blob.png"
+        }
+      }
+    ],
+    "replies": {
+      "id": "https://mastodon.example/users/maya/statuses/1/replies",
+      "type": "Collection",
+      "first": {
+        "type": "CollectionPage",
+        "next": "https://mastodon.example/users/maya/statuses/1/replies?only_other_accounts=true&page=true",
+        "partOf": "https://mastodon.example/users/maya/statuses/1/replies",
+        "items": []
+      }
+    }
+  },
+  "signature": {
+    "type": "RsaSignature2017",
+    "creator": "https://mastodon.example/users/maya#main-key",
+    "created": "2026-12-30T10:11:12Z",
+    "signatureValue": "AA=="
+  }
+}

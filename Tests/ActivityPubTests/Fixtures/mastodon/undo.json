@@ -1,0 +1,12 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "id": "https://mastodon.example/users/maya#follows/3/undo",
+  "type": "Undo",
+  "actor": "https://mastodon.example/users/maya",
+  "object": {
+    "id": "https://mastodon.example/8a1f0c2e-5d5b-4a7e-9d5f-0b8c1f6f1a11",
+    "type": "Follow",
+    "actor": "https://mastodon.example/users/maya",
+    "object": "https://incise.app/ap/owner"
+  }
+}

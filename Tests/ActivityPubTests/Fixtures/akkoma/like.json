@@ -1,0 +1,21 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "actor": "https://akkoma.example/users/maya",
+  "cc": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "context": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+  "id": "https://akkoma.example/activities/0f1e2d3c-0000-4000-8000-000000000003",
+  "object": "https://incise.app/ap/owner/posts/42",
+  "to": [
+    "https://akkoma.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "type": "Like"
+}

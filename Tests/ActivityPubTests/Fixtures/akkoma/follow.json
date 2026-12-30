@@ -1,0 +1,19 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "actor": "https://akkoma.example/users/maya",
+  "bto": [],
+  "cc": [],
+  "id": "https://akkoma.example/activities/0f1e2d3c-0000-4000-8000-000000000005",
+  "object": "https://incise.app/ap/owner",
+  "state": "pending",
+  "to": [
+    "https://incise.app/ap/owner"
+  ],
+  "type": "Follow"
+}

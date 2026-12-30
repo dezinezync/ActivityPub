@@ -1,0 +1,19 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "actor": "https://akkoma.example/users/maya",
+  "cc": [],
+  "id": "https://akkoma.example/activities/0f1e2d3c-0000-4000-8000-000000000007",
+  "object": "https://akkoma.example/objects/0f1e2d3c-0000-4000-8000-000000000001",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public",
+    "https://akkoma.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "type": "Delete"
+}

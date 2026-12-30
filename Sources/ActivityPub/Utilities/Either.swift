@@ -9,6 +9,9 @@
 import Foundation
 
 // MARK: - Either
+/// One of two values.
+///
+/// Decoding takes the first of the two that the value fits, so put the stricter one on the left.
 public enum Either<Left, Right> {
   case left(Left)
   case right(Right)
@@ -18,14 +21,26 @@ public enum Either<Left, Right> {
 extension Either: Codable where Left: Codable, Right: Codable {
   public init(from decoder: Decoder) throws {
     let container = try decoder.singleValueContainer()
-    // Attempt to decode the first type
-    if let first = try? container.decode(Left.self) {
-      self = .left(first)
-    } else if let second = try? container.decode(Right.self) {
-      self = .right(second)
-    } else {
-      let context = DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "Cannot decode Either")
-      throw DecodingError.dataCorrupted(context)
+    let leftError: any Error
+    
+    do {
+      self = .left(try container.decode(Left.self))
+      return
+    }
+    catch {
+      leftError = error
+    }
+    
+    do {
+      self = .right(try container.decode(Right.self))
+    }
+    catch {
+      // Without both reasons, the one that matters is lost: which of the two was meant, nobody knows here.
+      throw DecodingError.dataCorrupted(DecodingError.Context(
+        codingPath: decoder.codingPath,
+        debugDescription: "Cannot decode Either. Not a \(Left.self): \(leftError). Not a \(Right.self): \(error)",
+        underlyingError: error
+      ))
     }
   }
   

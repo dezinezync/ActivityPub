@@ -1,0 +1,8 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "actor": "https://gts.example/users/maya",
+  "id": "https://gts.example/users/maya/liked/01JGBXS0000000000000000003",
+  "object": "https://incise.app/ap/owner/posts/42",
+  "to": "https://incise.app/ap/owner",
+  "type": "Like"
+}

@@ -1,0 +1,37 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "actor": "https://akkoma.example/users/maya",
+  "cc": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "context": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+  "id": "https://akkoma.example/activities/0f1e2d3c-0000-4000-8000-000000000008",
+  "object": {
+    "actor": "https://akkoma.example/users/maya",
+    "cc": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "content": "🔥",
+    "context": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+    "id": "https://akkoma.example/activities/0f1e2d3c-0000-4000-8000-000000000004",
+    "object": "https://incise.app/ap/owner/posts/42",
+    "published": "2026-12-30T10:12:30.000000Z",
+    "to": [
+      "https://akkoma.example/users/maya/followers",
+      "https://incise.app/ap/owner"
+    ],
+    "type": "EmojiReact"
+  },
+  "published": "2026-12-30T10:14:00.000000Z",
+  "to": [
+    "https://akkoma.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "type": "Undo"
+}

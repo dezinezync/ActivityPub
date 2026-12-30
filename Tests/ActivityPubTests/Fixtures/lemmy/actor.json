@@ -1,0 +1,20 @@
+{
+  "@context": [
+    "https://join-lemmy.org/context.json",
+    "https://www.w3.org/ns/activitystreams"
+  ],
+  "type": "Person",
+  "id": "https://lemmy.example/u/maya",
+  "preferredUsername": "maya",
+  "inbox": "https://lemmy.example/u/maya/inbox",
+  "outbox": "https://lemmy.example/u/maya/outbox",
+  "publicKey": {
+    "id": "https://lemmy.example/u/maya#main-key",
+    "owner": "https://lemmy.example/u/maya",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "endpoints": {
+    "sharedInbox": "https://lemmy.example/inbox"
+  },
+  "published": "2023-06-07T08:09:10.123456Z"
+}

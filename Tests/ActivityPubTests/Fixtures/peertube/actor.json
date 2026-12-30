@@ -1,0 +1,57 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "RsaSignature2017": "https://w3id.org/security#RsaSignature2017"
+    },
+    {
+      "pt": "https://joinpeertube.org/ns#",
+      "sc": "http://schema.org/",
+      "playlists": {
+        "@id": "pt:playlists",
+        "@type": "@id"
+      },
+      "support": {
+        "@type": "sc:Text",
+        "@id": "pt:support"
+      }
+    }
+  ],
+  "type": "Person",
+  "id": "https://peertube.example/accounts/maya",
+  "following": "https://peertube.example/accounts/maya/following",
+  "followers": "https://peertube.example/accounts/maya/followers",
+  "playlists": "https://peertube.example/accounts/maya/playlists",
+  "inbox": "https://peertube.example/accounts/maya/inbox",
+  "outbox": "https://peertube.example/accounts/maya/outbox",
+  "preferredUsername": "maya",
+  "url": "https://peertube.example/accounts/maya",
+  "name": "Maya",
+  "endpoints": {
+    "sharedInbox": "https://peertube.example/inbox"
+  },
+  "publicKey": {
+    "id": "https://peertube.example/accounts/maya#main-key",
+    "owner": "https://peertube.example/accounts/maya",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "published": "2023-06-07T08:09:10.123Z",
+  "icon": [
+    {
+      "type": "Image",
+      "mediaType": "image/png",
+      "height": 48,
+      "width": 48,
+      "url": "https://peertube.example/lazy-static/avatars/s.png"
+    },
+    {
+      "type": "Image",
+      "mediaType": "image/png",
+      "height": 120,
+      "width": 120,
+      "url": "https://peertube.example/lazy-static/avatars/l.png"
+    }
+  ],
+  "summary": null
+}

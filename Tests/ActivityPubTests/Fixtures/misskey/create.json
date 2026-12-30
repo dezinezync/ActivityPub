@@ -1,0 +1,75 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Key": "sec:Key",
+      "manuallyApprovesFollowers": "as:manuallyApprovesFollowers",
+      "sensitive": "as:sensitive",
+      "Hashtag": "as:Hashtag",
+      "quoteUrl": "as:quoteUrl",
+      "toot": "http://joinmastodon.org/ns#",
+      "Emoji": "toot:Emoji",
+      "featured": "toot:featured",
+      "discoverable": "toot:discoverable",
+      "schema": "http://schema.org#",
+      "PropertyValue": "schema:PropertyValue",
+      "value": "schema:value",
+      "misskey": "https://misskey-hub.net/ns#",
+      "_misskey_content": "misskey:_misskey_content",
+      "_misskey_reaction": "misskey:_misskey_reaction",
+      "_misskey_summary": "misskey:_misskey_summary",
+      "isCat": "misskey:isCat",
+      "vcard": "http://www.w3.org/2006/vcard/ns#"
+    }
+  ],
+  "id": "https://misskey.example/notes/9def/activity",
+  "actor": "https://misskey.example/users/9abc",
+  "type": "Create",
+  "published": "2026-12-30T10:11:12.345Z",
+  "object": {
+    "id": "https://misskey.example/notes/9def",
+    "type": "Note",
+    "attributedTo": "https://misskey.example/users/9abc",
+    "summary": null,
+    "content": "<p><a href=\"https://incise.app/@owner\" class=\"u-url mention\">@owner@incise.app</a><span> Lovely</span></p>",
+    "_misskey_content": "@owner@incise.app Lovely",
+    "source": {
+      "content": "@owner@incise.app Lovely",
+      "mediaType": "text/x.misskeymarkdown"
+    },
+    "published": "2026-12-30T10:11:12.345Z",
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "cc": [
+      "https://misskey.example/users/9abc/followers",
+      "https://incise.app/ap/owner"
+    ],
+    "inReplyTo": "https://incise.app/posts/42",
+    "attachment": [
+      {
+        "type": "Document",
+        "mediaType": "image/webp",
+        "url": "https://files.example/1.webp",
+        "name": null,
+        "sensitive": false
+      }
+    ],
+    "sensitive": false,
+    "tag": [
+      {
+        "type": "Mention",
+        "href": "https://incise.app/ap/owner",
+        "name": "@owner@incise.app"
+      }
+    ]
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://misskey.example/users/9abc/followers",
+    "https://incise.app/ap/owner"
+  ]
+}

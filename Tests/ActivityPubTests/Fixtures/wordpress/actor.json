@@ -1,0 +1,59 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://blog.example/?author=1",
+  "type": "Person",
+  "attachment": [
+    {
+      "type": "PropertyValue",
+      "name": "Blog",
+      "value": "<a href=\"https://blog.example/\">blog.example</a>"
+    },
+    {
+      "type": "Link",
+      "name": "Blog",
+      "href": "https://blog.example/",
+      "rel": [
+        "me"
+      ]
+    }
+  ],
+  "name": "Maya",
+  "icon": {
+    "type": "Image",
+    "url": "https://files.example/maya.png"
+  },
+  "image": {
+    "type": "Image",
+    "url": "https://blog.example/header.jpg"
+  },
+  "published": "2020-01-02T03:04:05Z",
+  "summary": "",
+  "tag": [],
+  "url": "https://blog.example/author/maya/",
+  "inbox": "https://blog.example/wp-json/activitypub/1.0/actors/1/inbox",
+  "outbox": "https://blog.example/wp-json/activitypub/1.0/actors/1/outbox",
+  "following": "https://blog.example/wp-json/activitypub/1.0/actors/1/following",
+  "followers": "https://blog.example/wp-json/activitypub/1.0/actors/1/followers",
+  "featured": "https://blog.example/wp-json/activitypub/1.0/actors/1/collections/featured",
+  "preferredUsername": "maya",
+  "publicKey": {
+    "id": "https://blog.example/?author=1#main-key",
+    "owner": "https://blog.example/?author=1",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "endpoints": {
+    "sharedInbox": "https://blog.example/wp-json/activitypub/1.0/inbox"
+  },
+  "manuallyApprovesFollowers": false,
+  "discoverable": true,
+  "indexable": true,
+  "webfinger": "maya@blog.example"
+}

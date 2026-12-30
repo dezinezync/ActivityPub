@@ -1,0 +1,23 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://blog.example/wp-json/activitypub/1.0/actors/1/outbox#follow-1-undo",
+  "type": "Undo",
+  "actor": "https://blog.example/?author=1",
+  "object": {
+    "id": "https://blog.example/wp-json/activitypub/1.0/actors/1/outbox#follow-1",
+    "type": "Follow",
+    "actor": "https://blog.example/?author=1",
+    "object": "https://incise.app/ap/owner"
+  },
+  "to": [
+    "https://incise.app/ap/owner"
+  ]
+}

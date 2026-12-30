@@ -1,0 +1,37 @@
+{
+  "@context": [
+    "https://w3id.org/security/v1",
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "schema": "http://schema.org#"
+    }
+  ],
+  "discoverable": true,
+  "endpoints": {
+    "sharedInbox": "https://gts.example/users/maya/inbox"
+  },
+  "featured": "https://gts.example/users/maya/collections/featured",
+  "followers": "https://gts.example/users/maya/followers",
+  "following": "https://gts.example/users/maya/following",
+  "id": "https://gts.example/users/maya",
+  "inbox": "https://gts.example/users/maya/inbox",
+  "manuallyApprovesFollowers": true,
+  "name": "Maya",
+  "outbox": "https://gts.example/users/maya/outbox",
+  "preferredUsername": "maya",
+  "publicKey": {
+    "id": "https://gts.example/users/maya/main-key",
+    "owner": "https://gts.example/users/maya",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "published": "2024-05-06T07:08:09.123Z",
+  "summary": "",
+  "tag": [],
+  "type": "Person",
+  "url": "https://gts.example/@maya",
+  "attachment": {
+    "name": "Pronouns",
+    "type": "PropertyValue",
+    "value": "she/her"
+  }
+}

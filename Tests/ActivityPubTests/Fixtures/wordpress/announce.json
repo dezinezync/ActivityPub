@@ -1,0 +1,22 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://blog.example/?p=3#activity-announce",
+  "type": "Announce",
+  "actor": "https://blog.example/?author=0",
+  "object": "https://blog.example/?p=3",
+  "published": "2026-12-29T10:11:12Z",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://blog.example/wp-json/activitypub/1.0/actors/0/followers"
+  ]
+}

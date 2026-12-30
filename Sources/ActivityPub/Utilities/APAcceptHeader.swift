@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Vapor
 
 /// What a client says it can read, in its `Accept` header.
 public struct APAcceptHeader: Sendable {
@@ -121,9 +122,7 @@ public struct APAcceptHeader: Sendable {
   }
 }
 
-#if canImport(Vapor)
-import Vapor
-
+// MARK: - Headers
 public extension HTTPHeaders {
   /// What the client can read, from all of its `Accept` headers.
   var activityPubAccept: APAcceptHeader {
@@ -141,4 +140,3 @@ public extension HTTPHeaders {
     add(name: .vary, value: header)
   }
 }
-#endif

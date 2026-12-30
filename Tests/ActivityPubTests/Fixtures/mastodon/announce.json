@@ -1,0 +1,32 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "ostatus": "http://ostatus.org#",
+      "atomUri": "ostatus:atomUri",
+      "inReplyToAtomUri": "ostatus:inReplyToAtomUri",
+      "conversation": "ostatus:conversation",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#",
+      "votersCount": "toot:votersCount",
+      "blurhash": "toot:blurhash",
+      "focalPoint": {
+        "@container": "@list",
+        "@id": "toot:focalPoint"
+      },
+      "Emoji": "toot:Emoji"
+    }
+  ],
+  "id": "https://mastodon.example/users/maya/statuses/2/activity",
+  "type": "Announce",
+  "actor": "https://mastodon.example/users/maya",
+  "published": "2026-12-30T10:12:00Z",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://incise.app/ap/owner",
+    "https://mastodon.example/users/maya/followers"
+  ],
+  "object": "https://incise.app/ap/owner/posts/42"
+}

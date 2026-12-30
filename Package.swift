@@ -17,7 +17,7 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/vapor/vapor.git", from: "4.106.1"),
-    .package(url: "https://github.com/apple/swift-crypto.git", branch: "3.12.3"),
+    .package(url: "https://github.com/apple/swift-crypto.git", from: "3.12.3"),
   ],
   targets: [
     // Targets are the basic building blocks of a package, defining a module or a test suite.
@@ -35,6 +35,9 @@ let package = Package(
       dependencies: [
         "ActivityPub",
         .product(name: "Vapor", package: "vapor"),
+      ],
+      resources: [
+        .copy("Fixtures")
       ]
     ),
   ]

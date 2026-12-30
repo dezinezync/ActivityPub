@@ -1,0 +1,58 @@
+{
+  "@context": [
+    "https://join-lemmy.org/context.json",
+    "https://www.w3.org/ns/activitystreams"
+  ],
+  "actor": "https://lemmy.example/u/maya",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "object": {
+    "type": "Note",
+    "id": "https://lemmy.example/comment/1",
+    "attributedTo": "https://lemmy.example/u/maya",
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "cc": [
+      "https://lemmy.example/c/ceramics",
+      "https://incise.app/ap/owner"
+    ],
+    "content": "<p>Lovely</p>\n",
+    "mediaType": "text/html",
+    "source": {
+      "content": "Lovely",
+      "mediaType": "text/markdown"
+    },
+    "inReplyTo": "https://incise.app/posts/42",
+    "published": "2026-12-30T10:11:12.345678Z",
+    "tag": [
+      {
+        "href": "https://incise.app/ap/owner",
+        "name": "@owner@incise.app",
+        "type": "Mention"
+      }
+    ],
+    "distinguished": false,
+    "language": {
+      "identifier": "en",
+      "name": "English"
+    },
+    "audience": "https://lemmy.example/c/ceramics",
+    "attachment": []
+  },
+  "cc": [
+    "https://lemmy.example/c/ceramics",
+    "https://incise.app/ap/owner"
+  ],
+  "tag": [
+    {
+      "href": "https://incise.app/ap/owner",
+      "name": "@owner@incise.app",
+      "type": "Mention"
+    }
+  ],
+  "type": "Create",
+  "id": "https://lemmy.example/activities/create/0f1e2d3c-0000-4000-8000-000000000002",
+  "audience": "https://lemmy.example/c/ceramics"
+}

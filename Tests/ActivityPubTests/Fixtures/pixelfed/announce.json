@@ -1,0 +1,15 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "id": "https://pixelfed.example/p/maya/700000000000000002/activity",
+  "type": "Announce",
+  "actor": "https://pixelfed.example/users/maya",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://incise.app/ap/owner",
+    "https://pixelfed.example/users/maya/followers"
+  ],
+  "published": "2026-12-30T10:12:00+00:00",
+  "object": "https://incise.app/ap/owner/posts/42"
+}

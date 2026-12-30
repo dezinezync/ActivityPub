@@ -42,6 +42,18 @@ public struct APMastodonProfile: APPublicActor, APContent, Sendable {
     id
   }
   
+  public var inboxURI: String? {
+    inbox
+  }
+  
+  public var sharedInboxURI: String? {
+    endpoints.sharedInbox
+  }
+  
+  public var avatarURI: String? {
+    icon?.url
+  }
+  
   public struct Endpoints: APContent, Sendable {
     /// `nil` when the server has none.
     public var sharedInbox: String?
@@ -66,11 +78,13 @@ public struct APMastodonProfile: APPublicActor, APContent, Sendable {
     public var value: String
   }
   
+  @available(*, deprecated, message: "Nothing uses it. It will be removed")
   public struct TypeIdPair: APContent, Sendable {
     public var type: String
     public var id: String
   }
   
+  @available(*, deprecated, message: "Nothing uses it. It will be removed")
   public struct FocalPoint: APContent, Sendable {
     public var container: String
     public var id: String

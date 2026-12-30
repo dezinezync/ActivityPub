@@ -1,0 +1,27 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "toot": "http://joinmastodon.org/ns#"
+    }
+  ],
+  "id": "https://blog.example/?c=9#activity-delete",
+  "type": "Delete",
+  "actor": "https://blog.example/?author=1",
+  "object": {
+    "id": "https://blog.example/?c=9",
+    "type": "Tombstone",
+    "formerType": "Note",
+    "deleted": "2026-12-30T10:13:00Z"
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://blog.example/wp-json/activitypub/1.0/actors/1/followers",
+    "https://incise.app/ap/owner"
+  ]
+}

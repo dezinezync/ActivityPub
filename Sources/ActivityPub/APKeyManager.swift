@@ -9,14 +9,17 @@ import _CryptoExtras
 
 /// Generic key manager utility for generating public and private keys for your local actors
 public class ActivityPubKeyManager {
-  /// Generates an ECDSA key pair and returns the public and private keys.
-  public static func generateECDSAKeyPair() throws -> (privateKey: String, publicKey: String) {
+  /// Generates an RSA key pair of 2048 bits, which is what other servers verify signatures with.
+  /// - Returns: both keys as PEM.
+  public static func generateRSAKeyPair() throws -> (privateKey: String, publicKey: String) {
     let privateKey = try _RSA.Signing.PrivateKey(keySize: .bits2048)
-    let publicKey = privateKey.publicKey
     
-    let privateKeyPEM = privateKey.pemRepresentation
-    let publicKeyPEM = publicKey.pemRepresentation
-    
-    return (privateKey: privateKeyPEM, publicKey: publicKeyPEM)
+    return (privateKey: privateKey.pemRepresentation, publicKey: privateKey.publicKey.pemRepresentation)
+  }
+  
+  /// Generates an RSA key pair. It never made ECDSA keys.
+  @available(*, deprecated, renamed: "generateRSAKeyPair()", message: "It makes RSA keys, and always did")
+  public static func generateECDSAKeyPair() throws -> (privateKey: String, publicKey: String) {
+    try generateRSAKeyPair()
   }
 }

@@ -1,0 +1,26 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "ostatus": "http://ostatus.org#",
+      "atomUri": "ostatus:atomUri"
+    }
+  ],
+  "id": "https://mastodon.example/users/maya/statuses/1#delete",
+  "type": "Delete",
+  "actor": "https://mastodon.example/users/maya",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "object": {
+    "id": "https://mastodon.example/users/maya/statuses/1",
+    "type": "Tombstone",
+    "atomUri": "https://mastodon.example/users/maya/statuses/1"
+  },
+  "signature": {
+    "type": "RsaSignature2017",
+    "creator": "https://mastodon.example/users/maya#main-key",
+    "created": "2026-12-30T10:11:12Z",
+    "signatureValue": "AA=="
+  }
+}

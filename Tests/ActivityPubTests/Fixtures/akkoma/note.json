@@ -1,0 +1,59 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://akkoma.example/schemas/litepub-0.1.jsonld",
+    {
+      "@language": "und"
+    }
+  ],
+  "id": "https://akkoma.example/objects/0f1e2d3c-0000-4000-8000-000000000001",
+  "type": "Note",
+  "actor": "https://akkoma.example/users/maya",
+  "attributedTo": "https://akkoma.example/users/maya",
+  "attachment": [
+    {
+      "type": "Document",
+      "mediaType": "image/jpeg",
+      "name": "",
+      "url": [
+        {
+          "type": "Link",
+          "href": "https://files.example/1.jpg",
+          "mediaType": "image/jpeg"
+        }
+      ]
+    }
+  ],
+  "cc": [
+    "https://akkoma.example/users/maya/followers"
+  ],
+  "content": "<span class=\"h-card\"><a class=\"u-url mention\" href=\"https://incise.app/@owner\">@owner</a></span> Lovely",
+  "contentMap": {
+    "en": "Lovely"
+  },
+  "context": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+  "conversation": "https://akkoma.example/contexts/0f1e2d3c-0000-4000-8000-00000000000c",
+  "inReplyTo": "https://incise.app/posts/42",
+  "published": "2026-12-30T10:11:12.345678Z",
+  "sensitive": null,
+  "source": {
+    "content": "@owner Lovely",
+    "mediaType": "text/plain"
+  },
+  "summary": "",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public",
+    "https://incise.app/ap/owner"
+  ],
+  "tag": [
+    {
+      "href": "https://incise.app/ap/owner",
+      "name": "@owner@incise.app",
+      "type": "Mention"
+    }
+  ],
+  "replies": {
+    "type": "Collection",
+    "items": []
+  }
+}

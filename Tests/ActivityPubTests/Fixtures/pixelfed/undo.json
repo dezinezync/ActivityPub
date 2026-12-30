@@ -1,0 +1,12 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "id": "https://pixelfed.example/users/maya#follow/14/undo",
+  "type": "Undo",
+  "actor": "https://pixelfed.example/users/maya",
+  "object": {
+    "id": "https://pixelfed.example/users/maya#follow/14",
+    "actor": "https://pixelfed.example/users/maya",
+    "object": "https://incise.app/ap/owner",
+    "type": "Follow"
+  }
+}

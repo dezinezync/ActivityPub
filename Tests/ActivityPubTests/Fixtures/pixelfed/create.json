@@ -1,0 +1,65 @@
+{
+  "@context": [
+    "https://w3id.org/security/v1",
+    "https://www.w3.org/ns/activitystreams",
+    {
+      "Hashtag": "as:Hashtag",
+      "sensitive": "as:sensitive",
+      "schema": "http://schema.org/",
+      "pixelfed": "http://pixelfed.org/ns#",
+      "commentsEnabled": {
+        "@id": "pixelfed:commentsEnabled",
+        "@type": "schema:Boolean"
+      },
+      "capabilities": {
+        "@id": "pixelfed:capabilities",
+        "@container": "@set"
+      },
+      "toot": "http://joinmastodon.org/ns#",
+      "Emoji": "toot:Emoji",
+      "blurhash": "toot:blurhash"
+    }
+  ],
+  "id": "https://pixelfed.example/p/maya/700000000000000001/activity",
+  "type": "Create",
+  "actor": "https://pixelfed.example/users/maya",
+  "published": "2026-12-30T10:11:12+00:00",
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://pixelfed.example/users/maya/followers",
+    "https://incise.app/ap/owner"
+  ],
+  "object": {
+    "id": "https://pixelfed.example/p/maya/700000000000000001",
+    "type": "Note",
+    "summary": null,
+    "content": "<a class=\"u-url mention\" href=\"https://incise.app/@owner\">@owner</a> Lovely",
+    "inReplyTo": "https://incise.app/posts/42",
+    "published": "2026-12-30T10:11:12+00:00",
+    "url": "https://pixelfed.example/p/maya/700000000000000001",
+    "attributedTo": "https://pixelfed.example/users/maya",
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "cc": [
+      "https://pixelfed.example/users/maya/followers",
+      "https://incise.app/ap/owner"
+    ],
+    "sensitive": false,
+    "attachment": [],
+    "tag": {
+      "type": "Mention",
+      "href": "https://incise.app/ap/owner",
+      "name": "@owner@incise.app"
+    },
+    "commentsEnabled": true,
+    "capabilities": {
+      "announce": "https://www.w3.org/ns/activitystreams#Public",
+      "like": "https://www.w3.org/ns/activitystreams#Public",
+      "reply": "https://www.w3.org/ns/activitystreams#Public"
+    },
+    "location": null
+  }
+}

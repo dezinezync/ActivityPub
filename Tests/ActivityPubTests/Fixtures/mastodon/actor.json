@@ -1,0 +1,69 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "toot": "http://joinmastodon.org/ns#",
+      "featured": {
+        "@id": "toot:featured",
+        "@type": "@id"
+      },
+      "Emoji": "toot:Emoji"
+    }
+  ],
+  "id": "https://mastodon.example/users/maya",
+  "type": "Person",
+  "following": "https://mastodon.example/users/maya/following",
+  "followers": "https://mastodon.example/users/maya/followers",
+  "inbox": "https://mastodon.example/users/maya/inbox",
+  "outbox": "https://mastodon.example/users/maya/outbox",
+  "featured": "https://mastodon.example/users/maya/collections/featured",
+  "featuredTags": "https://mastodon.example/users/maya/collections/tags",
+  "preferredUsername": "maya",
+  "name": "Maya :blob:",
+  "summary": "<p>Ceramics</p>",
+  "url": "https://mastodon.example/@maya",
+  "manuallyApprovesFollowers": false,
+  "discoverable": true,
+  "indexable": false,
+  "published": "2022-11-01T00:00:00Z",
+  "memorial": false,
+  "publicKey": {
+    "id": "https://mastodon.example/users/maya#main-key",
+    "owner": "https://mastodon.example/users/maya",
+    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIIB\n-----END PUBLIC KEY-----\n"
+  },
+  "tag": [
+    {
+      "type": "Hashtag",
+      "href": "https://mastodon.example/tags/ceramics",
+      "name": "#ceramics"
+    },
+    {
+      "id": "https://mastodon.example/emojis/1",
+      "type": "Emoji",
+      "name": ":blob:",
+      "updated": "2023-02-03T04:05:06Z",
+      "icon": {
+        "type": "Image",
+        "mediaType": "image/png",
+        "url": "https://files.example/blob.png"
+      }
+    }
+  ],
+  "attachment": [
+    {
+      "type": "PropertyValue",
+      "name": "Site",
+      "value": "<a href=\"https://maya.example\">maya.example</a>"
+    }
+  ],
+  "endpoints": {
+    "sharedInbox": "https://mastodon.example/inbox"
+  },
+  "icon": {
+    "type": "Image",
+    "mediaType": "image/jpeg",
+    "url": "https://files.example/maya.jpg"
+  }
+}

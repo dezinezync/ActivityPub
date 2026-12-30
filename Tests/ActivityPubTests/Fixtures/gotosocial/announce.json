@@ -1,0 +1,13 @@
+{
+  "@context": "https://www.w3.org/ns/activitystreams",
+  "actor": "https://gts.example/users/maya",
+  "cc": [
+    "https://incise.app/ap/owner",
+    "https://gts.example/users/maya/followers"
+  ],
+  "id": "https://gts.example/users/maya/statuses/01JGBXS0000000000000000004",
+  "object": "https://incise.app/ap/owner/posts/42",
+  "published": "2026-12-30T10:12:00Z",
+  "to": "https://www.w3.org/ns/activitystreams#Public",
+  "type": "Announce"
+}

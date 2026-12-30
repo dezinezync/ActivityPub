@@ -5,7 +5,6 @@
 //  Created by Nikhil Nigade on 17/08/24.
 //
 
-#if canImport(Vapor)
 import Vapor
 
 /// Gives the ActivityPub documents of its routes their `Content-Type`, and `Vary: Accept`.
@@ -40,4 +39,3 @@ public final class JSONLDContentTypeMiddleware: AsyncMiddleware {
     return response
   }
 }
-#endif

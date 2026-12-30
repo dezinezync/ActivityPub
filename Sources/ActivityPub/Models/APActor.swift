@@ -7,7 +7,14 @@
 
 import Foundation
 
-public let APContextURL = URL(string: "https://www.w3.org/ns/activitystreams")!
+/// The ActivityStreams vocabulary.
+public let APContextURL: URL = {
+  guard let url = URL(string: "https://www.w3.org/ns/activitystreams") else {
+    preconditionFailure("The ActivityStreams namespace is a valid URL")
+  }
+  
+  return url
+}()
 
 public protocol ActorPublicKey {
   var id: String { get }
@@ -22,6 +29,43 @@ public protocol APPublicActor: Sendable {
   
   /// The actor's `id`: the URL that identifies it, as its server wrote it.
   var actorID: String { get }
+  
+  /// The account's name without its server, `maya`. Empty when the document has none.
+  var preferredUsername: String { get }
+  
+  /// The name the account goes by. Empty when it has not set one.
+  var name: String { get }
+  
+  /// Where what is for this account alone is delivered, as its server wrote it.
+  var inboxURI: String? { get }
+  
+  /// Where what is for anyone on its server is delivered, if the server has such an inbox.
+  var sharedInboxURI: String? { get }
+  
+  /// The account's picture, as its server wrote it.
+  var avatarURI: String? { get }
+}
+
+public extension APPublicActor {
+  var preferredUsername: String {
+    ""
+  }
+  
+  var name: String {
+    ""
+  }
+  
+  var inboxURI: String? {
+    nil
+  }
+  
+  var sharedInboxURI: String? {
+    nil
+  }
+  
+  var avatarURI: String? {
+    nil
+  }
 }
 
 // MARK: - APActor
@@ -71,6 +115,18 @@ public struct APActor: APPublicActor, APContent, Sendable {
   
   public var actorID: String {
     id.absoluteString
+  }
+  
+  public var inboxURI: String? {
+    inbox.absoluteString
+  }
+  
+  public var sharedInboxURI: String? {
+    endpoints["sharedInbox"]?.absoluteString
+  }
+  
+  public var avatarURI: String? {
+    icon?.url.absoluteString
   }
   
   public enum CodingKeys: String, CodingKey {
@@ -168,16 +224,13 @@ public struct APActorContexts: Codable {
   public enum ContextItem: Codable, Sendable {
     case string(String)
     case complex(ComplexContext)
-    /// A few terms and what each stands for. Prefer it to ``complex(_:)``, which declares every term
-    /// there is: a context should have those the document uses.
+    /// A few terms and what each stands for. A context should have those the document uses. A context
+    /// of another server is read as this, without the terms that stand for an object.
     case terms([String: String])
     
     public init(from decoder: Decoder) throws {
       if let stringValue = try? decoder.singleValueContainer().decode(String.self) {
         self = .string(stringValue)
-      }
-      else if let complexValue = try? ComplexContext(from: decoder) {
-        self = .complex(complexValue)
       }
       else {
         // A term may also stand for an object. Those are left out
@@ -199,40 +252,70 @@ public struct APActorContexts: Codable {
     }
   }
   
-  // @TODO: The context uses a static `incise:` prefix
-  // Need to figure out how this can be made dynamic 
+  /// The terms your documents add to ActivityStreams, and what each stands for. There are none until
+  /// you give some: the namespace of your own properties is yours to name.
+  ///
+  /// ```swift
+  /// APActorContexts.ContextItem.complex(.init(terms: [
+  ///   "example": .name("https://example.com/ns#"),
+  ///   "discoverable": .name("example:discoverable"),
+  ///   "movedTo": .id(.init(id: "as:movedTo"))
+  /// ]))
+  /// ```
+  ///
+  /// When every term is a plain name, ``ContextItem/terms(_:)`` is shorter.
   public struct ComplexContext: Codable, Sendable {
-    public var manuallyApprovesFollowers: String = "as:manuallyApprovesFollowers"
-    public var incise: String = "http://incise.app/ns#"
-    public var featured: IDType = IDType(id: "incise:featured")
-    public var featuredTags: IDType = IDType(id: "incise:featuredTags")
-    public var alsoKnownAs: IDType = IDType(id: "as:alsoKnownAs")
-    public var movedTo: IDType = IDType(id: "as:movedTo")
-    public var schema: String = "http://schema.org#"
-    public var PropertyValue: String = "schema:PropertyValue"
-    public var value: String = "schema:value"
-    public var discoverable: String = "incise:discoverable"
-    public var Device: String = "incise:Device"
-    public var Ed25519Signature: String = "incise:Ed25519Signature"
-    public var Ed25519Key: String = "incise:Ed25519Key"
-    public var Curve25519Key: String = "incise:Curve25519Key"
-    public var EncryptedMessage: String = "incise:EncryptedMessage"
-    public var publicKeyBase64: String = "incise:publicKeyBase64"
-    public var deviceId: String = "incise:deviceId"
-    public var claim: IDType = IDType(id: "incise:claim")
-    public var fingerprintKey: IDType = IDType(id: "incise:fingerprintKey")
-    public var identityKey: IDType = IDType(id: "incise:identityKey")
-    public var devices: IDType = IDType(id: "incise:devices")
-    public var messageFranking: String = "incise:messageFranking"
-    public var messageType: String = "incise:messageType"
-    public var cipherText: String = "incise:cipherText"
-    public var suspended: String = "incise:suspended"
-    public var memorial: String = "incise:memorial"
-    public var indexable: String = "incise:indexable"
-    public var focalPoint: IDContainer = IDContainer(id: "incise:focalPoint")
-    public var followersCount: String = "incise:followersCount"
-    public var followingCount: String = "incise:followingCount"
-    public var group: String = "incise:group"
+    /// What a term stands for.
+    public enum Term: Codable, Sendable {
+      /// The property itself: `"schema:value"`.
+      case name(String)
+      /// A property whose value is a URL.
+      case id(IDType)
+      /// A property whose value is an ordered list.
+      case list(IDContainer)
+      
+      public init(from decoder: Decoder) throws {
+        let value = try decoder.singleValueContainer()
+        
+        if let name = try? value.decode(String.self) {
+          self = .name(name)
+        }
+        else if let list = try? value.decode(IDContainer.self) {
+          self = .list(list)
+        }
+        else {
+          self = .id(try value.decode(IDType.self))
+        }
+      }
+      
+      public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        
+        switch self {
+        case .name(let name):
+          try container.encode(name)
+        case .id(let id):
+          try container.encode(id)
+        case .list(let list):
+          try container.encode(list)
+        }
+      }
+    }
+    
+    public var terms: [String: Term]
+    
+    public init(terms: [String: Term] = [:]) {
+      self.terms = terms
+    }
+    
+    public init(from decoder: Decoder) throws {
+      terms = try decoder.singleValueContainer().decode([String: Term].self)
+    }
+    
+    public func encode(to encoder: Encoder) throws {
+      var container = encoder.singleValueContainer()
+      try container.encode(terms)
+    }
     
     public struct IDType: Codable, Sendable {
       public var id: String
@@ -262,72 +345,6 @@ public struct APActorContexts: Codable {
         self.container = container
         self.id = id
       }
-    }
-    
-    public init(
-      manuallyApprovesFollowers: String = "as:manuallyApprovesFollowers",
-      incise: String = "http://incise.app/ns#",
-      featured: APActorContexts.ComplexContext.IDType = IDType(id: "incise:featured"),
-      featuredTags: APActorContexts.ComplexContext.IDType = IDType(id: "incise:featuredTags"),
-      alsoKnownAs: APActorContexts.ComplexContext.IDType = IDType(id: "as:alsoKnownAs"),
-      movedTo: APActorContexts.ComplexContext.IDType = IDType(id: "as:movedTo"),
-      schema: String = "http://schema.org#",
-      PropertyValue: String = "schema:PropertyValue",
-      value: String = "schema:value",
-      discoverable: String = "incise:discoverable",
-      Device: String = "incise:Device",
-      Ed25519Signature: String = "incise:Ed25519Signature",
-      Ed25519Key: String = "incise:Ed25519Key",
-      Curve25519Key: String = "incise:Curve25519Key",
-      EncryptedMessage: String = "incise:EncryptedMessage",
-      publicKeyBase64: String = "incise:publicKeyBase64",
-      deviceId: String = "incise:deviceId",
-      claim: APActorContexts.ComplexContext.IDType = IDType(id: "incise:claim"),
-      fingerprintKey: APActorContexts.ComplexContext.IDType = IDType(id: "incise:fingerprintKey"),
-      identityKey: APActorContexts.ComplexContext.IDType = IDType(id: "incise:identityKey"),
-      devices: APActorContexts.ComplexContext.IDType = IDType(id: "incise:devices"),
-      messageFranking: String = "incise:messageFranking",
-      messageType: String = "incise:messageType",
-      cipherText: String = "incise:cipherText",
-      suspended: String = "incise:suspended",
-      memorial: String = "incise:memorial",
-      indexable: String = "incise:indexable",
-      focalPoint: APActorContexts.ComplexContext.IDContainer = IDContainer(id: "incise:focalPoint"),
-      followersCount: String = "incise:followersCount",
-      followingCount: String = "incise:followingCount",
-      group: String = "incise:group"
-    ) {
-      self.manuallyApprovesFollowers = manuallyApprovesFollowers
-      self.incise = incise
-      self.featured = featured
-      self.featuredTags = featuredTags
-      self.alsoKnownAs = alsoKnownAs
-      self.movedTo = movedTo
-      self.schema = schema
-      self.PropertyValue = PropertyValue
-      self.value = value
-      self.discoverable = discoverable
-      self.Device = Device
-      self.Ed25519Signature = Ed25519Signature
-      self.Ed25519Key = Ed25519Key
-      self.Curve25519Key = Curve25519Key
-      self.EncryptedMessage = EncryptedMessage
-      self.publicKeyBase64 = publicKeyBase64
-      self.deviceId = deviceId
-      self.claim = claim
-      self.fingerprintKey = fingerprintKey
-      self.identityKey = identityKey
-      self.devices = devices
-      self.messageFranking = messageFranking
-      self.messageType = messageType
-      self.cipherText = cipherText
-      self.suspended = suspended
-      self.memorial = memorial
-      self.indexable = indexable
-      self.focalPoint = focalPoint
-      self.followersCount = followersCount
-      self.followingCount = followingCount
-      self.group = group
     }
   }
 }

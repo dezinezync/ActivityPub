@@ -398,7 +398,8 @@ public struct APActivityContexts: Codable, Sendable {
     public init(from decoder: Decoder) throws {
       if let stringValue = try? decoder.singleValueContainer().decode(String.self) {
         self = .string(stringValue)
-      } else {
+      }
+      else {
         self = .complex(try ComplexContext(from: decoder))
       }
     }

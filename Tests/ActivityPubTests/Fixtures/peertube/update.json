@@ -1,0 +1,79 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/activitystreams",
+    "https://w3id.org/security/v1",
+    {
+      "RsaSignature2017": "https://w3id.org/security#RsaSignature2017"
+    },
+    {
+      "pt": "https://joinpeertube.org/ns#",
+      "sc": "http://schema.org/",
+      "playlists": {
+        "@id": "pt:playlists",
+        "@type": "@id"
+      },
+      "support": {
+        "@type": "sc:Text",
+        "@id": "pt:support"
+      }
+    }
+  ],
+  "type": "Update",
+  "id": "https://peertube.example/videos/watch/0f1e2d3c-0000-4000-8000-0000000000aa/updates/2026-12-30T10:12:12.000Z",
+  "actor": "https://peertube.example/accounts/maya",
+  "object": {
+    "type": "Video",
+    "id": "https://peertube.example/videos/watch/0f1e2d3c-0000-4000-8000-0000000000aa",
+    "name": "Throwing a bowl",
+    "duration": "PT120S",
+    "uuid": "0f1e2d3c-0000-4000-8000-0000000000aa",
+    "category": {
+      "identifier": "4",
+      "name": "Art"
+    },
+    "views": 3,
+    "sensitive": false,
+    "commentsEnabled": true,
+    "published": "2026-12-30T10:00:00.000Z",
+    "updated": "2026-12-30T10:12:12.000Z",
+    "mediaType": "text/markdown",
+    "content": "On the wheel.",
+    "url": [
+      {
+        "type": "Link",
+        "mediaType": "text/html",
+        "href": "https://peertube.example/videos/watch/0f1e2d3c-0000-4000-8000-0000000000aa"
+      },
+      {
+        "type": "Link",
+        "mediaType": "video/mp4",
+        "href": "https://files.example/bowl-1080.mp4",
+        "height": 1080,
+        "size": 1,
+        "fps": 30
+      }
+    ],
+    "attributedTo": [
+      {
+        "type": "Person",
+        "id": "https://peertube.example/accounts/maya"
+      },
+      {
+        "type": "Group",
+        "id": "https://peertube.example/video-channels/kiln"
+      }
+    ],
+    "to": [
+      "https://www.w3.org/ns/activitystreams#Public"
+    ],
+    "cc": [
+      "https://peertube.example/accounts/maya/followers"
+    ]
+  },
+  "to": [
+    "https://www.w3.org/ns/activitystreams#Public"
+  ],
+  "cc": [
+    "https://peertube.example/accounts/maya/followers"
+  ]
+}
