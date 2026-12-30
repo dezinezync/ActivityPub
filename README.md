@@ -136,6 +136,8 @@ The `APUtilities` file contains a convinience function to fetch an actor profile
 let actor: (any APPublicActor) = try await fetchActorProfile(from actorURL: "https://social.dezinezync.com/@nikhil", using: req) 
 ```
 
+It finds the profile with WebFinger, from the name at the end of the URL. When you have the actor's `id` already, from the `attributedTo` of a post for one, use `fetchActor(at:using:cacheProvider:)`: on many servers that URL has no name in it.
+
 In the above example, the resulting value will either be an instance of `APActor` or `APMastodonProfile`. While both share a lot of common attributes, they differ slightly, so ensure your inspecting the correct attributes at runtime. 
 
 `APMastodonProfile` reads actors of any server software. Only `id`, `inbox` and `publicKey` are required. A text property that is not optional is empty when the server left it out, so check before you use one.
@@ -312,6 +314,18 @@ Since `a64a8d2`:
 - `APAuthenticator.signatureRegExp` is gone. The header is parsed, not matched.
 - `APMastodonProfile.Endpoints.sharedInbox` is optional.
 - Requests to anything but `https` on a public host are refused (`APOutboundURLGuard`).
+- `APActivity` and `APActivity.Object` decode what they used to refuse. No signature changed, but what you get may have:
+  - A `Tombstone` object is `.right(.left(tombstone))`. It used to be `.left(object)`.
+  - An object of a type `ActivityType` does not have (a `Person` in a `Delete`, an `Article`) is `.right(.right(url))`, the URL in its `id`. It used to fail the activity.
+  - Of a list of objects, you get the first usable one.
+  - A property that is missing or of an unexpected type is `nil`, and no longer fails the object. `to`, `cc`, `attributedTo`, `inReplyTo`, `url`, `tag` and `attachment` may each be one value or a list. An embedded object without an `id` has an empty one.
+  - An `id`, a type or a URL is looked for at most four lists or objects down.
+  - Only an activity without a usable `id`, `actor` or `object`, or of a type `ActivityType` does not have, still throws. `APActivityEnvelope`, which now has the `id` too, reads the basics of those.
+  - `hasUnreadableAudience`, on both, says that a `to` or `cc` was there but could not be read. Do not take such a thing for public.
+- `APActivityEnvelope` accepts a list as `actor` or `object`, and reads the first one that has an `id`. It used to refuse the activity.
+- `APPost.Attachment` needs only a `url`: `mediaType` and `blurhash` are empty when the server sent none.
+- `fetchActorProfile` takes the profile only from the server its WebFinger names, and holds its `id` to the URL it came from after redirects. When you already have an actor's `id`, use the new `fetchActor(at:using:cacheProvider:)`, which needs no WebFinger.
+- Decode other JSON from another server with the new `APDocument.decode(_:from:using:)`, which refuses a document that is nested too deeply to parse safely.
 
 #### Contributions
 

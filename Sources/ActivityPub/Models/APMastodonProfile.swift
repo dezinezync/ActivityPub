@@ -213,25 +213,6 @@ extension APMastodonProfile.Tag {
     type = try values.json(.type)?.text ?? ""
     name = try values.json(.name)?.text
     icon = values.first(APMastodonProfile.Media.self, .icon)
-    
-    // The decoder's own strategy first, which also reads back what `encode(to:)` wrote.
-    if let date = try? values.decodeIfPresent(Date.self, forKey: .updated) {
-      updated = date
-    }
-    else {
-      updated = try values.json(.updated)?.text.flatMap(Self.date)
-    }
-  }
-  
-  /// Reads an ISO 8601 date, with or without fractions of a second.
-  private static func date(from string: String) -> Date? {
-    let formatter = ISO8601DateFormatter()
-    
-    if let date = formatter.date(from: string) {
-      return date
-    }
-    
-    formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    return formatter.date(from: string)
+    updated = try values.date(.updated)
   }
 }

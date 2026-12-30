@@ -64,6 +64,10 @@ public struct APActivity: APContent, Sendable {
   public var content: String?
   public var object: Either<Object, Either<Tombstone, URL>>
   public var signature: Signature?
+  
+  /// Whether `to` or `cc` was there but could not be read. Such an activity may be meant for a few
+  /// people only, so do not take what is left of its audience for all of it. It is not encoded.
+  public internal(set) var hasUnreadableAudience = false
 
   public enum CodingKeys: String, CodingKey {
     case context = "@context"
@@ -100,6 +104,14 @@ public struct APActivity: APContent, Sendable {
     // following two items used for `Undo` activity
     public var actor: URL?
     public var object: URL?
+    
+    /// Whether `to` or `cc` was there but could not be read, as ``APActivity/hasUnreadableAudience``.
+    public internal(set) var hasUnreadableAudience = false
+    
+    public enum CodingKeys: String, CodingKey {
+      case id, type, summary, inReplyTo, published, url, attributedTo, to, cc, sensitive, atomUri, inReplyToAtomUri
+      case conversation, content, contentMap, attachment, tag, replies, actor, object
+    }
     
     public init(id: String, type: APActivity.ActivityType, summary: String? = nil, inReplyTo: String? = nil, published: Date? = nil, url: URL? = nil, attributedTo: URL? = nil, to: [URL]? = nil, cc: [URL]? = nil, sensitive: Bool? = nil, atomUri: URL? = nil, inReplyToAtomUri: URL? = nil, conversation: String? = nil, content: String? = nil, contentMap: [String : String]? = nil, attachment: [APPost.Attachment]? = nil, tag: [APActivity.Tag]? = nil, replies: APActivity.Replies? = nil, actor: URL? = nil, object: URL? = nil) {
       self.id = id
@@ -195,10 +207,171 @@ public struct APActivity: APContent, Sendable {
 }
 
 // MARK: - Tombstone
+/// What is left of a deleted object.
 public struct Tombstone: APContent, Sendable {
   public let id: String
   public let type: APActivity.ActivityType
   public let atomUri: String?
+  
+  public init(id: String, type: APActivity.ActivityType = .tombstone, atomUri: String? = nil) {
+    self.id = id
+    self.type = type
+    self.atomUri = atomUri
+  }
+}
+
+// MARK: - Decoding
+extension APActivity {
+  /// Reads an activity leniently.
+  ///
+  /// `to` and `cc` may be one value or a list, of URLs or of objects with an `id`. `object` may be a
+  /// URL, an object, or a list, of which the first usable one counts; see ``Target``. Anything else
+  /// that is missing or of an unexpected type is `nil`, and does not fail the activity.
+  /// - Throws: when `id`, `actor` or `object` is missing or of no use, or `type` is not an
+  ///   ``ActivityType``. ``APActivityEnvelope`` reads those of any activity.
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    
+    guard let id = try values.json(.id)?.text, !id.isEmpty else {
+      throw values.unusable(.id)
+    }
+    
+    guard let type = try values.json(.type)?.activityType else {
+      throw values.unusable(.type)
+    }
+    
+    guard let actor = try values.identifier(.actor) else {
+      throw values.unusable(.actor)
+    }
+    
+    guard let target = values.first(Target.self, .object) else {
+      throw values.unusable(.object)
+    }
+    
+    self.init(
+      id: id,
+      type: type,
+      actor: actor,
+      published: try values.date(.published),
+      to: try values.identifiers(.to),
+      cc: try values.identifiers(.cc),
+      content: try values.json(.content)?.text,
+      object: target.value,
+      signature: try? values.decodeIfPresent(Signature.self, forKey: .signature)
+    )
+    
+    hasUnreadableAudience = try values.hasUnreadableAudience(.to) || values.hasUnreadableAudience(.cc)
+    
+    if let context = try? values.decode(Either<String, [APActivityContexts.ContextItem]>.self, forKey: .context) {
+      self.context = context
+    }
+  }
+  
+  /// What an activity is about, told apart by what it says it is and not by what happens to decode:
+  /// - text is a URL;
+  /// - an object with the type `Tombstone` is a ``Tombstone``;
+  /// - an object with another ``ActivityType`` is an ``Object``;
+  /// - an object of any other type, or of none, is the URL in its `id`: a deleted `Person`, say.
+  private struct Target: Decodable {
+    let value: Either<Object, Either<Tombstone, URL>>
+    
+    private enum CodingKeys: String, CodingKey {
+      case id, type
+    }
+    
+    init(from decoder: Decoder) throws {
+      if let text = try? decoder.singleValueContainer().decode(String.self) {
+        guard let url = URL(string: text) else {
+          throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "The object is not a URL"))
+        }
+        
+        value = .right(.right(url))
+        return
+      }
+      
+      let values = try decoder.container(keyedBy: CodingKeys.self)
+      
+      switch try values.json(.type)?.activityType {
+      case .tombstone:
+        value = .right(.left(try Tombstone(from: decoder)))
+      case .some:
+        value = .left(try Object(from: decoder))
+      case nil:
+        guard let url = try values.identifier(.id) else {
+          throw values.unusable(.id)
+        }
+        
+        value = .right(.right(url))
+      }
+    }
+  }
+}
+
+extension APActivity.Object {
+  /// Reads an object leniently: anything that is missing or of an unexpected type is `nil`, and an
+  /// entry of `tag` or `attachment` that makes no sense is left out. `id` is empty when there is none.
+  /// - Throws: when `type` is not an ``APActivity/ActivityType``.
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    
+    guard let type = try values.json(.type)?.activityType else {
+      throw values.unusable(.type)
+    }
+    
+    let attachments = values.all(APPost.Attachment.self, .attachment)
+    let tags = values.all(APActivity.Tag.self, .tag)
+    
+    self.init(
+      id: try values.json(.id)?.text ?? "",
+      type: type,
+      summary: try values.json(.summary)?.text,
+      inReplyTo: try values.json(.inReplyTo)?.identifiers.first,
+      published: try values.date(.published),
+      url: try values.url(.url),
+      attributedTo: try values.identifier(.attributedTo),
+      to: try values.identifiers(.to),
+      cc: try values.identifiers(.cc),
+      sensitive: try values.json(.sensitive)?.flag,
+      atomUri: try values.url(.atomUri),
+      inReplyToAtomUri: try values.url(.inReplyToAtomUri),
+      conversation: try values.json(.conversation)?.text,
+      content: try values.json(.content)?.text,
+      contentMap: try? values.decodeIfPresent([String: String].self, forKey: .contentMap),
+      attachment: attachments.isEmpty ? nil : attachments,
+      tag: tags.isEmpty ? nil : tags,
+      replies: try? values.decodeIfPresent(APActivity.Replies.self, forKey: .replies),
+      actor: try values.identifier(.actor),
+      object: try values.identifier(.object)
+    )
+    
+    hasUnreadableAudience = try values.hasUnreadableAudience(.to) || values.hasUnreadableAudience(.cc)
+  }
+}
+
+extension Tombstone {
+  /// Reads a tombstone. `id` is all it needs.
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    
+    guard let id = try values.json(.id)?.text, !id.isEmpty else {
+      throw values.unusable(.id)
+    }
+    
+    self.init(id: id, atomUri: try values.json(.atomUri)?.link)
+  }
+}
+
+private extension APJSONValue {
+  /// The first type we have a name for. An object may have several.
+  var activityType: APActivity.ActivityType? {
+    for text in texts {
+      if let type = APActivity.ActivityType(rawValue: text) {
+        return type
+      }
+    }
+    
+    return nil
+  }
 }
 
 // MARK: - APActivityContexts

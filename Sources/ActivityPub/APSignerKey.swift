@@ -168,13 +168,33 @@ extension APSignerKey {
     }
   }
   
-  private static func actor(at url: String, using request: APNetworkingRequest) async throws -> any APPublicActor {
+  /// Fetches the actor whose `id` is `url`, or the URL that `url` redirects to on the same server.
+  static func actor(at url: String, using request: APNetworkingRequest, decoder: JSONDecoder = JSONDecoder()) async throws -> any APPublicActor {
     let (data, source) = try await get(url, using: request)
-    return try actor(from: data, at: source)
+    return try actor(from: data, at: source, decoder: decoder)
   }
   
-  private static func actor(from data: ByteBuffer, at url: String) throws -> any APPublicActor {
+  /// Fetches the actor that `url` leads to: the one with that `id`, or the one whose page it is.
+  ///
+  /// As with a key, a document that is not at its actor's own `id` only says where to look, so this
+  /// reads two documents at most, from one server.
+  static func actor(leadingFrom url: String, using request: APNetworkingRequest) async throws -> any APPublicActor {
+    let (data, source) = try await get(url, using: request)
+    
     guard let profile = try? decodeActorProfile(from: data, using: JSONDecoder()),
+          APIdentifier.haveSameHost(profile.actorID, source) else {
+      throw APAbortError(.unauthorized, reason: "There is no usable actor at \(url).")
+    }
+    
+    if APIdentifier.areEqual(profile.actorID, source) {
+      return profile
+    }
+    
+    return try await actor(at: profile.actorID, using: request)
+  }
+  
+  private static func actor(from data: ByteBuffer, at url: String, decoder: JSONDecoder = JSONDecoder()) throws -> any APPublicActor {
+    guard let profile = try? decodeActorProfile(from: data, using: decoder),
           APIdentifier.areEqual(profile.actorID, url) else {
       throw APAbortError(.unauthorized, reason: "There is no usable actor at \(url).")
     }

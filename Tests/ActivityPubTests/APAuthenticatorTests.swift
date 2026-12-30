@@ -474,6 +474,61 @@ final class APAuthenticatorTests: XCTestCase {
     }
   }
 
+  func testAProfileFoundByItsHandleComesFromItsOwnServer() async throws {
+    let page = try XCTUnwrap(URL(string: "https://remote.example/@maya"))
+    var request = StubRequest(documents: try handleDocuments(href: "https://remote.example/ap/maya"))
+
+    // The profile's URL leads elsewhere on its server: the id is held to where the document was
+    request.documents[Self.actor] = try profile()
+    request.redirects = ["https://remote.example/ap/maya": Self.actor]
+    let found = try await fetchActorProfile(from: page, using: request, cacheProvider: nil)
+    XCTAssertEqual(found.actorID, Self.actor)
+
+    // To another server, which then says it is the actor that was asked for
+    request.documents["https://mallory.example/maya"] = try profile(id: "https://remote.example/ap/maya")
+    request.redirects = ["https://remote.example/ap/maya": "https://mallory.example/maya"]
+    await assertLookupRefused { try await fetchActorProfile(from: page, using: request, cacheProvider: nil) }
+  }
+
+  // MARK: Finding an account by its URL
+  func testAnActorIsFetchedFromItsOwnURL() async throws {
+    // Nothing in this URL is a name, and there is no WebFinger to ask
+    let id = "https://remote.example/users/9abc"
+    let url = try XCTUnwrap(URL(string: id))
+    let page = try XCTUnwrap(URL(string: "https://remote.example/@maya"))
+    let document = try profile(id: id)
+
+    let direct = StubRequest(documents: [id: document])
+    let found = try await fetchActor(at: url, using: direct, cacheProvider: nil)
+    XCTAssertEqual(found.actorID, id)
+    XCTAssertEqual(direct.fetched.withLockedValue { $0 }, [id])
+
+    // The account's page has the same document, and the actor's own URL confirms it
+    let paged = StubRequest(documents: [id: document, page.absoluteString: document])
+    let foundByPage = try await fetchActor(at: page, using: paged, cacheProvider: nil)
+    XCTAssertEqual(foundByPage.actorID, id)
+    XCTAssertEqual(paged.fetched.withLockedValue { $0 }, [page.absoluteString, id])
+
+    // A page that nothing confirms, another server's actor, a redirect to another server
+    await assertLookupRefused(with: .notFound) { try await fetchActor(at: page, using: StubRequest(documents: [page.absoluteString: document]), cacheProvider: nil) }
+    let foreign = StubRequest(documents: [id: try profile(id: "https://mallory.example/users/maya")])
+    await assertLookupRefused { try await fetchActor(at: url, using: foreign, cacheProvider: nil) }
+    var redirected = StubRequest(documents: ["https://mallory.example/maya": document])
+    redirected.redirects = [id: "https://mallory.example/maya"]
+    await assertLookupRefused { [redirected] in try await fetchActor(at: url, using: redirected, cacheProvider: nil) }
+    await assertLookupRefused { try await fetchActor(at: try XCTUnwrap(URL(string: "https://127.0.0.1/users/maya")), using: StubRequest(), cacheProvider: nil) }
+  }
+
+  private func assertLookupRefused(with status: HTTPResponseStatus = .badRequest, line: UInt = #line, _ body: () async throws -> any APPublicActor) async {
+    do {
+      let actor = try await body()
+      XCTFail("Accepted \(actor.actorID)", line: line)
+    }
+    catch {
+      XCTAssertEqual((error as? APAbortError)?.status, status, "\(error)", line: line)
+    }
+  }
+
   func testSignatureHeaderParsing() throws {
     let reordered = try APSignatureHeader(#"signature="c2ln", headers="(request-target) Host", created=1, keyId="https://a.example/u#k""#)
     XCTAssertEqual(reordered.keyID, "https://a.example/u#k")

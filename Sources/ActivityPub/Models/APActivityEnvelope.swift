@@ -14,6 +14,9 @@ import Foundation
 /// what choosing a key to check the signature with needs. Trust none of it until the signature is
 /// verified.
 public struct APActivityEnvelope: Decodable, Sendable {
+  /// The activity's own `id`.
+  public let id: String?
+  
   public let type: String?
   
   /// The actor's `id`.
@@ -23,14 +26,15 @@ public struct APActivityEnvelope: Decodable, Sendable {
   public let objectID: String?
   
   private enum CodingKeys: String, CodingKey {
-    case type, actor, object
+    case id, type, actor, object
   }
   
   public init(from decoder: Decoder) throws {
     let values = try decoder.container(keyedBy: CodingKeys.self)
+    id = try values.json(.id)?.text
     type = try values.json(.type)?.text
-    actor = Self.identifier(try values.json(.actor))
-    objectID = Self.identifier(try values.json(.object))
+    actor = try values.json(.actor)?.identifiers.first
+    objectID = try values.json(.object)?.identifiers.first
   }
   
   /// Reads the activity in a request's `body`.
@@ -57,16 +61,5 @@ public struct APActivityEnvelope: Decodable, Sendable {
     }
     
     return APIdentifier.areEqual(actor, objectID) && !objectID.contains("#")
-  }
-  
-  private static func identifier(_ value: APJSONValue?) -> String? {
-    switch value {
-    case .string(let id):
-      return id
-    case .object(let object):
-      return object["id"]?.text
-    case nil, .null, .bool, .number, .array:
-      return nil
-    }
   }
 }

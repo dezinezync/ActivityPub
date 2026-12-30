@@ -212,3 +212,24 @@ public struct APCollectionPage: APContent, Sendable {
     self.items = items
   }
 }
+
+// MARK: - Decoding
+extension APPost.Attachment {
+  /// Reads an attachment. Only `url` has to be there: not every server sends a blurhash, and a link
+  /// has no media type.
+  public init(from decoder: Decoder) throws {
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    
+    guard let url = try values.url(.url) else {
+      throw values.unusable(.url)
+    }
+    
+    self.init(
+      type: try values.json(.type)?.text ?? "Document",
+      url: url,
+      mediaType: try values.json(.mediaType)?.text ?? "",
+      name: try values.json(.name)?.text,
+      blurhash: try values.json(.blurhash)?.text ?? ""
+    )
+  }
+}

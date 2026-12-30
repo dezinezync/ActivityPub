@@ -95,6 +95,7 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
   
   let decoderToUse = decoder ?? JSONDecoder()
   
+  try APJSONValue.checkDepth(of: resData.readableBytesView)
   let webFingerResult = try decoderToUse.decode(APWebFingerProfile.self, from: resData)
   
   guard let profilePath = webFingerResult.links.first(where: { $0.type == "application/activity+json" })?.href else {
@@ -103,27 +104,61 @@ public func fetchActorProfile(from actorURL: URL, using req: APNetworkingRequest
   
   req.logger.info("Fetching actor profile for \(profilePath)")
   
-  let profileURL = try APOutboundURLGuard.validate(profilePath, allowInsecure: allowInsecure)
-  
-  let res = try await req.get(profileURL, headers: HTTPHeaders([
-    ("Accept", JSON_LD_HEADER)
-  ]))
-  
-  guard res.0.status.code < 299,
-        let resData = res.1 else {
-    throw APAbortError(res.0.status)
-  }
-  
-  let actor = try decodeActorProfile(from: resData, using: decoderToUse)
-  
-  guard APIdentifier.areEqual(actor.actorID, profilePath) else {
-    throw APAbortError(.badRequest, reason: "The profile at \(profilePath) belongs to another actor: \(actor.actorID)")
+  let actor = try await lookingUp {
+    try await APSignerKey.actor(at: profilePath, using: req, decoder: decoderToUse)
   }
   
   // We allow this to throw and not catch it as this can fail, but our overall routine has completed successfully
   try? await cacheProvider?.cacheActorProfile(profile: actor, uri: actorURL.absoluteString)
   
   return actor
+}
+
+/// Fetches an actor's profile from the actor's own URL, without WebFinger.
+///
+/// Use this when you have the actor's `id`, from an object's `attributedTo` for one.
+/// ``fetchActorProfile(from:using:decoder:cacheProvider:)`` takes the account's name from the end of
+/// its URL, and on many servers that is not where the name is.
+///
+/// The URL may also be the account's page, when its server sends the actor from there. Only documents
+/// from the server that `actorURL` names are taken, and only when the actor's `id` is the URL the
+/// document came from.
+/// - Parameters:
+///   - actorURL: the actor's `id`, or its page.
+///   - req: makes the requests to the other server, two at most besides redirects.
+///   - cacheProvider: optional cache provider
+/// - Throws: an ``APAbortError``: 400 when the URL is refused or holds no usable actor, and the other
+///   server's own status, or 502 without one, when it could not be fetched.
+public func fetchActor(at actorURL: URL, using req: APNetworkingRequest, cacheProvider: APCacheProvider?) async throws -> any APPublicActor {
+  let url = actorURL.absoluteString
+  
+  if let cached = try? await cacheProvider?.getCachedActorProfile(for: url) {
+    return cached
+  }
+  
+  let actor = try await lookingUp {
+    try await APSignerKey.actor(leadingFrom: url, using: req)
+  }
+  
+  try? await cacheProvider?.cacheActorProfile(profile: actor, uri: url)
+  
+  return actor
+}
+
+/// Runs a request for an account that somebody named, and gives its errors a status that fits.
+///
+/// Where a signature is checked, a document that proves nothing means 401. Here nobody has to prove
+/// anything: the account is just not there.
+private func lookingUp(_ body: () async throws -> any APPublicActor) async throws -> any APPublicActor {
+  do {
+    return try await body()
+  }
+  catch let error as APAbortError where error.status == .unauthorized {
+    throw APAbortError(.badRequest, reason: error.reason)
+  }
+  catch let error as APKeyUnavailableError {
+    throw APAbortError(error.status ?? .badGateway, reason: error.description)
+  }
 }
 
 /// Reads an actor document: an ``APActor`` when it has everything one has, and otherwise an

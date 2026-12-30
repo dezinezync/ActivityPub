@@ -162,18 +162,20 @@ public struct APAuthenticator {
     }
     
     // The header may list the same body under several algorithms, separated by commas.
-    let expected = header.split(separator: ",").lazy.compactMap { entry -> Data? in
+    var digest: Data?
+    
+    for entry in header.split(separator: ",") where digest == nil {
       let pair = entry.split(separator: "=", maxSplits: 1)
       
       guard pair.count == 2,
             pair[0].trimmingCharacters(in: .whitespaces).uppercased() == "SHA-256" else {
-        return nil
+        continue
       }
       
-      return Data(base64Encoded: pair[1].trimmingCharacters(in: .whitespaces))
-    }.first
+      digest = Data(base64Encoded: pair[1].trimmingCharacters(in: .whitespaces))
+    }
     
-    guard let expected else {
+    guard let expected = digest else {
       throw APAbortError(.unauthorized, reason: "The Digest header must have the form SHA-256=<base64>.")
     }
     
