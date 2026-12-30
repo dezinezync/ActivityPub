@@ -26,8 +26,15 @@ public protocol APPublicActor: Sendable {
 
 // MARK: - APActor
 public struct APActor: APPublicActor, APContent, Sendable {
+  /// What kind of actor it is. ActivityStreams has the first five, and Mastodon takes no others.
   public enum ActorType: String, Codable, Sendable {
+    case application = "Application"
+    case group = "Group"
+    case organization = "Organization"
     case person = "Person"
+    case service = "Service"
+    /// Not an ActivityStreams type: other servers refuse an actor that has it. It is here to read
+    /// documents that have it. Use ``organization``.
     case team = "Team"
   }
   
@@ -44,14 +51,16 @@ public struct APActor: APPublicActor, APContent, Sendable {
   public var name: String
   public var summary: String
   public var icon: Icon?
-  public var group: Bool = false
+  public var group: Bool?
   public var followersCount: UInt = 0
   public var followingCount: UInt = 0
   public var publicKey: APPublicKey
-  public var indexable: Bool = true
-  public var discoverable: Bool = true
+  /// Whether the actor's posts may be found by search. Leave it out unless the actor could choose.
+  public var indexable: Bool?
+  /// Whether the actor may be suggested to people. Leave it out unless the actor could choose.
+  public var discoverable: Bool?
   public var manuallyApprovesFollowers: Bool = false
-  public var memorial: Bool = false
+  public var memorial: Bool?
   public var endpoints: [String: URL] = [:]
   public var image: Icon?
   public var tag: [URL] = []
@@ -98,10 +107,11 @@ public struct APActor: APPublicActor, APContent, Sendable {
       self.url = url
     }
     
+    /// An image at `url`, with the media type its extension stands for: JPEG when it has none.
     public init(url: URL) {
       self.type = "Image"
-      self.mediaType = "image/\(url.pathExtension.isEmpty ? "jpeg" : url.pathExtension)"
-      self.url = url.appendingPathExtension(url.pathExtension.isEmpty ? "jpeg" : "")
+      self.mediaType = APMediaType.type(of: url) ?? "image/jpeg"
+      self.url = url
     }
   }
   
@@ -117,7 +127,7 @@ public struct APActor: APPublicActor, APContent, Sendable {
     }
   }
   
-  public init(context: [APActorContexts.ContextItem], type: APActor.ActorType, id: URL, following: URL, followers: URL, liked: URL, inbox: URL, outbox: URL, url: URL, preferredUsername: String, name: String, summary: String, icon: APActor.Icon? = nil, group: Bool = false, followersCount: UInt = 0, followingCount: UInt = 0, publicKey: APActor.APPublicKey, indexable: Bool = true, discoverable: Bool = true, manuallyApprovesFollowers: Bool = false, memorial: Bool = false, endpoints: [String : URL] = [:], image: APActor.Icon? = nil, tag: [URL] = [], attachment: [APActor.APActorAttachment] = [], published: Date, devices: URL? = nil) {
+  public init(context: [APActorContexts.ContextItem], type: APActor.ActorType, id: URL, following: URL, followers: URL, liked: URL, inbox: URL, outbox: URL, url: URL, preferredUsername: String, name: String, summary: String, icon: APActor.Icon? = nil, group: Bool? = nil, followersCount: UInt = 0, followingCount: UInt = 0, publicKey: APActor.APPublicKey, indexable: Bool? = nil, discoverable: Bool? = nil, manuallyApprovesFollowers: Bool = false, memorial: Bool? = nil, endpoints: [String : URL] = [:], image: APActor.Icon? = nil, tag: [URL] = [], attachment: [APActor.APActorAttachment] = [], published: Date, devices: URL? = nil) {
     self.context = context
     self.type = type
     self.id = id
@@ -158,12 +168,21 @@ public struct APActorContexts: Codable {
   public enum ContextItem: Codable, Sendable {
     case string(String)
     case complex(ComplexContext)
+    /// A few terms and what each stands for. Prefer it to ``complex(_:)``, which declares every term
+    /// there is: a context should have those the document uses.
+    case terms([String: String])
     
     public init(from decoder: Decoder) throws {
       if let stringValue = try? decoder.singleValueContainer().decode(String.self) {
         self = .string(stringValue)
-      } else {
-        self = .complex(try ComplexContext(from: decoder))
+      }
+      else if let complexValue = try? ComplexContext(from: decoder) {
+        self = .complex(complexValue)
+      }
+      else {
+        // A term may also stand for an object. Those are left out
+        let values = try decoder.singleValueContainer().decode([String: APJSONValue].self)
+        self = .terms(values.compactMapValues(\.text))
       }
     }
     
@@ -174,6 +193,8 @@ public struct APActorContexts: Codable {
         try container.encode(stringValue)
       case .complex(let complexValue):
         try container.encode(complexValue)
+      case .terms(let terms):
+        try container.encode(terms)
       }
     }
   }

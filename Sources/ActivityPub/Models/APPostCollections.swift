@@ -8,6 +8,7 @@
 import Foundation
 
 // MARK: - APPostComments
+@available(*, deprecated, message: "Its first page is the collection itself, which other servers cannot follow. Use APCollectionPager")
 public struct APPostComments: APOrderedCollection, APContent, Sendable {
   public typealias Item = APPostComment
   

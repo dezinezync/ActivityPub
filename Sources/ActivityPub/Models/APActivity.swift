@@ -157,12 +157,19 @@ public struct APActivity: APContent, Sendable {
   public struct Replies: APContent, Sendable {
     public var id: String
     public var type: String
-    public var first: First
+    /// The first page, or its URL. See ``APPost/Replies/first``.
+    public var first: Either<URL, First>
     
     public init(id: String, type: String, first: APActivity.First) {
       self.id = id
       self.type = type
-      self.first = first
+      self.first = .right(first)
+    }
+    
+    public init(id: String, type: String = "OrderedCollection", first: URL) {
+      self.id = id
+      self.type = type
+      self.first = .left(first)
     }
   }
   
@@ -419,11 +426,16 @@ public struct APActivityContexts: Codable, Sendable {
     public var litepub: String?
     /// EmojiReact type alias under the LitePub namespace.
     public var emojiReact: String?
+    /// The type of a hashtag. ActivityStreams does not have it, so a document with one declares it.
+    public var hashtag: String?
+    public var blurhash: String?
 
     public enum CodingKeys: String, CodingKey {
       case ostatus, atomUri, inReplyToAtomUri, conversation, sensitive, toot, votersCount
       case litepub = "litepub"
       case emojiReact = "EmojiReact"
+      case hashtag = "Hashtag"
+      case blurhash
     }
 
     /// Standard OStatus/ActivityStreams context (default).
@@ -436,7 +448,9 @@ public struct APActivityContexts: Codable, Sendable {
       toot: String? = nil,
       votersCount: String? = nil,
       litepub: String? = nil,
-      emojiReact: String? = nil
+      emojiReact: String? = nil,
+      hashtag: String? = nil,
+      blurhash: String? = nil
     ) {
       self.ostatus = ostatus
       self.atomUri = atomUri
@@ -447,6 +461,8 @@ public struct APActivityContexts: Codable, Sendable {
       self.votersCount = votersCount
       self.litepub = litepub
       self.emojiReact = emojiReact
+      self.hashtag = hashtag
+      self.blurhash = blurhash
     }
 
     /// LitePub context for EmojiReact activities (FEP-c0e0).
@@ -458,6 +474,19 @@ public struct APActivityContexts: Codable, Sendable {
       sensitive: nil,
       litepub: "http://litepub.social/ns#",
       emojiReact: "litepub:EmojiReact"
+    )
+
+    /// What a post uses that ActivityStreams does not define: hashtags, `sensitive` and the blurhash
+    /// of an image.
+    public static let post = ComplexContext(
+      ostatus: nil,
+      atomUri: nil,
+      inReplyToAtomUri: nil,
+      conversation: nil,
+      sensitive: "as:sensitive",
+      toot: "http://joinmastodon.org/ns#",
+      hashtag: "as:Hashtag",
+      blurhash: "toot:blurhash"
     )
   }
 }

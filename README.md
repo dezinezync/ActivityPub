@@ -41,7 +41,29 @@ func boot(routes: Vapor.RoutesBuilder) throws {
 }
 ```
 
-Every request to `/:postID/comments.json` will ensure the correct `Content-Type` header is set. 
+Every document from `/:postID/comments.json` will have the correct `Content-Type` header, and `Vary: Accept`. Errors, redirects, pages and other kinds of JSON keep the type they have.
+
+A URL that also has a page can answer with either. Ask the `Accept` header which one the client wants:
+
+```swift
+guard req.headers.activityPubAccept.prefersActivityPub else {
+  return try await page(for: post)
+}
+```
+
+### Collections
+
+Followers, outboxes and replies are an `OrderedCollection` with a total and the URL of its first page, and pages with the items. `APCollectionPager` makes both:
+
+```swift
+let pager = APCollectionPager(id: followersURL, totalItems: total, pageSize: 40)
+
+guard let page else {
+  return pager.collection
+}
+
+return pager.page(page, of: followers.map(\.uri))
+```
 
 ### APAuthenticator 
 
@@ -331,6 +353,14 @@ Since `a64a8d2`:
 - `fetchActorProfile` asks `/.well-known/webfinger` first, and reads `/.well-known/host-meta` only when that fails. When both fail you get what WebFinger answered, a 404 for one, where it used to be 400.
 - `APWebFingerProfile` decodes without `aliases` (an empty list) or `links`, and leaves out a link it cannot read. It has `properties`.
 - `APFederationHost.notify` takes any 2xx for success. It used to take 200 and 201 for failures.
+- `APActor.ActorType` has the ActivityStreams types it did not have: `application`, `group`, `organization` and `service`. A `switch` over it without a `default` needs four more cases. `team` is still there to read old documents, but do not send it: it is not an ActivityStreams type, and Mastodon refuses the actor.
+- `APActor`'s `group`, `indexable`, `discoverable` and `memorial` are optional, and left out when they are `nil`. Their defaults were `false`, `true`, `true` and `false`, which said that every actor had agreed to be found. Pass a value if yours can choose.
+- `APActor.Icon(url:)` keeps the URL as it is. It used to add `.jpeg` to one without an extension. Its `mediaType` is a real one: `image/jpeg` for `.jpg`, not `image/jpg`.
+- `APActorContexts.ContextItem` has a new case, `terms`, for a context of only the terms a document uses.
+- `APPost.Replies.first` and `APActivity.Replies.first` are `Either<URL, …>`: a URL, or the page as before. The initialisers that take a page are still there. An empty page inside a post says that it has no replies, so prefer the URL.
+- `APPost.Attachment` leaves out an empty `mediaType` or `blurhash`, and has `width` and `height`. `APPost` has `tag` and `emojiReactions`. All of these are optional in the initialisers.
+- `JSONLDContentTypeMiddleware` is an `AsyncMiddleware`. It sets the type of successful JSON answers only. It used to set it on every answer, errors and pages too.
+- `APFollowers`, `APFollowing`, `APLiked`, `APOutbox` and `APPostComments` are deprecated: they put the items in the collection itself, and call that the first page. Use `APCollectionPager`.
 
 #### Contributions
 

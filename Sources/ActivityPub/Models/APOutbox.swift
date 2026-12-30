@@ -9,6 +9,7 @@ import Foundation
 
 // MARK: - APOutbox
 /// The outbox stream contains activities the user has published, subject to the ability of the requestor to retrieve the activity (that is, the contents of the outbox are filtered by the permissions of the person reading it)
+@available(*, deprecated, message: "Its first page is the collection itself, which other servers cannot follow. Use APCollectionPager")
 public struct APOutbox: APOrderedCollection, APContent, Sendable {
   public typealias Item = APPostContainer
   
